@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<title>Study Abroad Lead CRM</title>
+<style>
+:root{
+  --bg:#f5f7fb;--cd:#ffffff;--col:#eef2f7;--tx:#1e293b;--mu:#64748b;--bd:#e2e8f0;
+  --ac:#0f766e;--act:#ffffff;--rd:#dc2626;--warn:#b45309;--warnbg:#fef3c7;
+  --sh:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+  --sh2:0 12px 32px rgba(15,23,42,.16);
+  --bl:34%;--bbg:14%;--bbd:32%;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141b;--cd:#18202c;--col:#131a24;--tx:#e2e8f0;--mu:#94a3b8;--bd:#283446;
+  --ac:#14b8a6;--act:#042f2e;--rd:#f87171;--warn:#fbbf24;--warnbg:#451a03;
+  --sh:0 1px 3px rgba(0,0,0,.3);--sh2:0 16px 36px rgba(0,0,0,.5);
+  --bl:74%;--bbg:22%;--bbd:42%;color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0f141b;--cd:#18202c;--col:#131a24;--tx:#e2e8f0;--mu:#94a3b8;--bd:#283446;
+  --ac:#14b8a6;--act:#042f2e;--rd:#f87171;--warn:#fbbf24;--warnbg:#451a03;
+  --sh:0 1px 3px rgba(0,0,0,.3);--sh2:0 16px 36px rgba(0,0,0,.5);
+  --bl:74%;--bbg:22%;--bbd:42%;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+/* Auth Screen */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:26px;width:100%;max-width:400px;box-shadow:var(--sh2)}
+.auth-card h1{font-size:22px;margin:0 0 4px}
+.auth-tabs{display:flex;gap:6px;margin:14px 0}
+.auth-tabs button{flex:1;justify-content:center}
+.auth-tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx);font-weight:600}
+#pending-screen{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+.pend{max-width:620px;text-align:center;padding:48px 32px}
+.pend .ic{font-size:96px;line-height:1;margin-bottom:16px;display:inline-block;animation:pendic 2.4s ease-in-out infinite}
+.pend h1{font-size:34px;margin:0 0 12px;line-height:1.2}
+.pend p{font-size:17px;margin:0 0 22px}
+.pend button{padding:11px 20px;font-size:15px}
+@keyframes pendic{50%{transform:scale(1.12) rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){.pend .ic{animation:none}}
+
+/* Top Bar */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--cd) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 18px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+.ubadge{font-size:11.5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ac) 14%,var(--bg));color:var(--ac);font-weight:600}
+.hb{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#q{width:220px;padding:7px 12px;border-radius:99px;background:var(--bg)}
+#q:focus{outline:2px solid color-mix(in srgb,var(--ac) 35%,transparent);border-color:var(--ac)}
+
+.dd{position:relative}
+.ddm{position:absolute;right:0;top:calc(100% + 6px);background:var(--cd);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh2);padding:6px;min-width:200px;z-index:15;display:flex;flex-direction:column;gap:3px}
+.ddm[hidden]{display:none}
+.ddm button{border:none;background:transparent;justify-content:flex-start;padding:8px 10px;border-radius:8px;width:100%;font-size:13px}
+.ddm button:hover{background:var(--bg)}
+.ddm hr{border:none;border-top:1px solid var(--bd);margin:4px 0}
+
+button,input,select,textarea{font:inherit;color:var(--tx)}
+button,.qa a,.act a{background:var(--cd);border:1px solid var(--bd);border-radius:9px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;color:var(--tx);transition:background .15s,border-color .15s,transform .05s}
+button:hover,.qa a:hover,.act a:hover{background:var(--bg)}
+button:active{transform:scale(.98)}
+button.p{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.p:hover{filter:brightness(1.06);background:var(--ac)}
+button.d{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 30%,var(--bd))}
+button.d:hover{background:color-mix(in srgb,var(--rd) 10%,var(--cd))}
+button.sm{padding:4px 9px;font-size:12px;border-radius:7px}
+input,select,textarea{background:var(--cd);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
+input[type="checkbox"]{width:auto;margin:0;accent-color:var(--ac);cursor:pointer}
+
+nav{display:flex;gap:6px;padding:10px 18px 4px;overflow-x:auto;max-width:1500px;margin:auto}
+nav button{border-radius:99px;padding:7px 14px;font-size:13px;font-weight:500;white-space:nowrap;border-color:transparent;background:transparent;color:var(--mu)}
+nav button:hover{background:var(--cd);color:var(--tx)}
+nav button.on{background:var(--tx);color:var(--bg);font-weight:600;box-shadow:var(--sh)}
+nav i{font-style:normal;background:var(--rd);color:#fff;border-radius:99px;padding:1px 6px;font-size:11px;font-weight:700}
+
+main{padding:10px 18px 64px;max-width:1500px;margin:auto}
+h2{font-size:14px;margin:18px 0 8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+h3{font-size:12px;margin:2px 4px 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.mu{color:var(--mu);font-size:13px}.rd{color:var(--rd)}.wn{color:var(--warn)}
+
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:11px;padding:9px 14px;margin:10px 18px 0;font-size:13px}
+.alert-bar{background:color-mix(in srgb,var(--ac) 14%,var(--cd));color:var(--tx);border:1px solid var(--ac)}
+
+.b{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) var(--bbg),transparent);color:hsl(var(--h) var(--s,72%) var(--bl));border:1px solid color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) var(--bbd),transparent);white-space:nowrap}
+.b::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:99px;cursor:pointer;background:var(--cd);border:1px solid var(--bd);color:var(--tx);box-shadow:var(--sh)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:hsl(var(--h) var(--s,72%) 50%)}
+.chip.on{background:color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) 18%,var(--cd));border-color:hsl(var(--h) var(--s,72%) 50%);color:hsl(var(--h) var(--s,72%) var(--bl))}
+.chip b{font-size:11px;opacity:.75}
+
+.tg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;font-weight:500;background:color-mix(in srgb,hsl(var(--h) 70% 50%) 16%,transparent);color:hsl(var(--h) 65% var(--bl));border:1px solid color-mix(in srgb,hsl(var(--h) 70% 50%) 30%,transparent);margin-right:3px}
+.tgp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tgb{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--bg);cursor:pointer;color:var(--tx)}
+.tgb.on{background:color-mix(in srgb,hsl(var(--h) 70% 50%) 20%,transparent);color:hsl(var(--h) 65% var(--bl));border-color:hsl(var(--h) 65% 50%);font-weight:600}
+.stlb{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--warnbg);color:var(--warn);font-weight:600;margin-left:4px}
+
+.sts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.st{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;box-shadow:var(--sh);border-top:3px solid var(--stc,var(--ac))}
+.st b{font-size:23px;display:block;line-height:1.15;margin-bottom:2px}.st span{color:var(--mu);font-size:12px;font-weight:500}
+
+.prog{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:12px 0;box-shadow:var(--sh)}
+.prog-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.prog-track{height:9px;background:var(--col);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#0f766e,#10b981);border-radius:99px;transition:width .25s}
+
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:var(--cd);border:1px solid var(--bd);border-left:4px solid hsl(var(--h,215) var(--s,72%) 50%);border-radius:11px;padding:11px 14px;margin-bottom:7px;cursor:pointer;box-shadow:var(--sh)}
+.row:hover{box-shadow:0 4px 12px rgba(15,23,42,.08)}
+.rm{flex:1 1 260px;min-width:0}.rm .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.act a,.act button{padding:5px 10px;font-size:12.5px}
+
+.board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:16px}
+.col{flex:0 0 245px;background:var(--col);border-radius:13px;padding:9px;min-height:180px;border-top:4px solid hsl(var(--h,215) var(--s,72%) 50%)}
+.col h3{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;color:hsl(var(--h,215) var(--s,72%) var(--bl));font-weight:700}
+.col h3 span{background:var(--cd);color:var(--tx);padding:1px 7px;border-radius:99px;font-size:11px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 11px;margin-bottom:8px;cursor:grab;box-shadow:var(--sh)}
+.card:hover{border-color:hsl(var(--h,215) var(--s,72%) 50%)}
+
+.sc{overflow-x:auto;border-radius:12px;border:1px solid var(--bd);box-shadow:var(--sh)}
+table{border-collapse:collapse;width:100%;background:var(--cd)}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-size:12px;background:var(--bg);font-weight:600}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover{background:color-mix(in srgb,var(--ac) 5%,var(--cd))}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tb select{width:auto}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:color-mix(in srgb,var(--ac) 10%,var(--cd));border:1px solid var(--ac);border-radius:11px;padding:9px 12px;margin-bottom:10px}
+
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;z-index:20}.ov[hidden]{display:none}
+.mo{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:720px;box-shadow:var(--sh2)}
+.mt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.mt h2{margin:0;font-size:18px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+label{display:block;font-size:12px;font-weight:500;color:var(--mu)}
+label input,label select,label textarea{margin-top:4px;color:var(--tx);font-size:14px;font-weight:400}
+.qa{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.nl{margin:10px 0;max-height:200px;overflow:auto}.nl div{padding:7px 0;border-bottom:1px solid var(--bd)}
+.ft{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.w{text-align:center;padding:44px 16px;background:var(--cd);border:1px dashed var(--bd);border-radius:16px;box-shadow:var(--sh)}
+
+#ts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:92%;display:flex;align-items:center;gap:10px;box-shadow:var(--sh2)}
+#ts.on{opacity:1;pointer-events:auto}#ts button{background:var(--ac);color:var(--act);border:none;padding:4px 10px;font-size:12px;font-weight:600}
+
+.kc{background:var(--cd);border:1px solid var(--bd);border-radius:13px;padding:14px;box-shadow:var(--sh)}
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:12px}
+.bar{display:grid;grid-template-columns:120px 1fr 36px;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:11px;border-radius:99px;background:hsl(var(--h,174) var(--s,70%) 45%)}
+.bar b{text-align:right}
+.cl{max-width:620px;margin:auto;background:var(--cd);border:1px solid var(--bd);border-top:4px solid hsl(var(--h,215) var(--s,72%) 50%);border-radius:16px;padding:18px;box-shadow:var(--sh)}
+.cl h2{margin:6px 0;justify-content:flex-start}.cl .nl{max-height:140px}
+
+.secbox{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:10px 0}
+.secbox h3{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.docs label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);cursor:pointer;padding:5px 7px;border-radius:7px;background:var(--bg)}
+.approw{display:grid;grid-template-columns:1.2fr 1fr .9fr .8fr auto;gap:6px;align-items:center;margin-bottom:6px}
+@media(max-width:640px){.approw{grid-template-columns:1fr 1fr}#q{width:100%}}
+.pv{max-height:240px;overflow:auto;margin-top:10px}
+.pvc{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;margin-bottom:7px;font-size:13px}
+.trow{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.kbd{font-size:11px;color:var(--mu);background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:0 5px;margin-left:3px}
+.dupcard{background:var(--cd);border:1px solid var(--bd);border-radius:11px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--sh)}
+.dupgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+@media(max-width:600px){.dupgrid{grid-template-columns:1fr}}
+.dupside{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;font-size:13px}
+.wa-card{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:11px 13px;margin:10px 0;font-size:13px;white-space:pre-wrap}
+details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px}
+.obtn{font-weight:600;background:color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) 15%,var(--cd));color:hsl(var(--h) var(--s,72%) var(--bl));border-color:color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) 40%,var(--bd))}
+.obtn:hover{background:color-mix(in srgb,hsl(var(--h) var(--s,72%) 50%) 24%,var(--cd))}
+.by{font-weight:600;color:var(--ac);font-size:12px}
+
+#print-area{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important;color:#111!important;font:12px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body > *:not(#print-area){display:none!important}
+  #print-area{display:block!important;color:#111}
+  .pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f766e;padding-bottom:8px;margin-bottom:12px}
+  .pr-head h1{font-size:19px;margin:0;color:#0f766e}
+  .pr-meta{font-size:11px;color:#555;text-align:right}
+  .pr-sec{margin-bottom:12px}
+  .pr-sec h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#0f766e;border-bottom:1px solid #d1d5db;padding-bottom:3px;margin:0 0 6px}
+  .pr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}
+  .pr-f b{display:block;font-size:10px;color:#666;text-transform:uppercase}
+  .pr-f span{font-size:12px;color:#111}
+  .pr-docs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px 10px;font-size:11.5px}
+  .pr-notes{border:1px solid #e5e7eb;border-radius:6px;padding:6px 9px}
+  .pr-notes div{padding:3px 0;border-bottom:1px solid #f1f5f9;font-size:11.5px}
+  .pr-notes div:last-child{border-bottom:none}
+  .pr-box{border:1px dashed #9ca3af;border-radius:6px;height:70px;margin-top:4px}
+  .pr-sign{display:flex;justify-content:space-between;margin-top:22px;font-size:11px;color:#444}
+  .pr-sign div{width:38%;border-top:1px solid #666;padding-top:4px;text-align:center}
+}
+</style></head>
+<body>
+<div id="auth-screen" class="auth-wrap" hidden>
+  <div class="auth-card">
+    <h1>🎓 Study Abroad CRM</h1>
+    <p class="mu" style="margin:0 0 12px">Sign in to access your cloud-synced leads.</p>
+    <div id="cfg-warn" class="banner" style="margin:0 0 12px" hidden>
+      <span>⚠️ Paste your <b>SUPABASE_URL</b> and <b>SUPABASE_ANON_KEY</b> at the top of <code>index.html</code> to enable cloud login.</span>
+    </div>
+    <div class="auth-tabs">
+      <button id="at-in" class="on">Sign In</button>
+      <button id="at-up">Create Account</button>
+    </div>
+    <form id="auth-form">
+      <label id="af-name-w" style="margin-bottom:10px" hidden>Full Name (used for Assigned To &amp; Audit Log)<input id="af-name" placeholder="e.g. Nahid Hasan"></label>
+      <label style="margin-bottom:10px">Email<input id="af-email" type="email" required placeholder="you@example.com"></label>
+      <label style="margin-bottom:14px">Password<input id="af-pass" type="password" required minlength="6" placeholder="Minimum 6 characters"></label>
+      <button id="af-sub" type="submit" class="p" style="width:100%;justify-content:center;padding:9px">Sign In</button>
+    </form>
+    <p id="af-msg" class="mu" style="margin:10px 0 0;text-align:center"></p>
+  </div>
+</div>
+
+<div id="pending-screen" class="auth-wrap" hidden>
+  <div class="auth-card pend">
+    <div class="ic">⏳</div>
+    <h1>You need to wait for admin approval</h1>
+    <p class="mu">Your account (<b id="pend-email"></b>) has been created. An admin must approve it before you can use the CRM. This screen updates automatically once you are approved.</p>
+    <div class="hb" style="justify-content:center">
+      <button id="pend-chk" class="p">🔄 Check Status</button>
+      <button id="pend-out" class="d">🚪 Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="brand">
+      <h1>🎓 Lead CRM</h1>
+      <span id="ubadge" class="ubadge"></span>
+    </div>
+    <div class="hb">
+      <input id="q" type="search" placeholder="🔍 Search name, phone, city...">
+      <button id="paste" class="p">📋 Quick Paste</button>
+      <button id="new">+ New Lead</button>
+      <button id="refbtn" title="Refresh from Cloud">🔄</button>
+      <div class="dd">
+        <button id="menubtn">⚙️ Tools ▾</button>
+        <div id="menu" class="ddm" hidden>
+          <button id="imp">📥 Import Excel / CSV</button>
+          <button id="bk">💾 Backup Excel</button>
+          <button id="tp">💬 WhatsApp Templates</button>
+          <button id="sync">⇄ Sync &amp; Settings</button>
+          <hr>
+          <button id="thm">🌙 Toggle Dark / Light</button>
+          <button id="logout" class="d">🚪 Sign Out</button>
+        </div>
+      </div>
+      <input id="fi" type="file" accept=".xlsx,.xls,.csv" hidden>
+      <input id="fjson" type="file" accept=".json" hidden>
+    </div>
+  </header>
+  <div id="rembnr"></div>
+  <div id="bnr"></div>
+  <nav id="nav"></nav>
+  <main id="m"></main>
+</div>
+
+<div id="md" class="ov" hidden></div>
+<div id="ts"></div>
+<div id="print-area"></div>
+<datalist id="staff-dl"></datalist>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ============================================================
+// PASTE YOUR SUPABASE PROJECT CREDENTIALS BELOW
+// (Supabase Dashboard -> Project Settings -> API)
+// ============================================================
+const SUPABASE_URL = "https://xvgodujdeorbitkpzkgu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_K5S8DAdLccg0UjkhBzvQ8g_S8NPOXZ3";
+// ============================================================
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+const isConfigured = SUPABASE_URL.startsWith("http") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// Colorful Stage Configuration
+const ST_CFG=[
+  {name:"New",           h:220, s:85},
+  {name:"Open",          h:192, s:82},
+  {name:"Communication", h:265, s:78},
+  {name:"Follow Up",     h:28,  s:90},
+  {name:"Potential",     h:152, s:76},
+  {name:"Non-Potential", h:44,  s:75},
+  {name:"Old Story",     h:308, s:65},
+  {name:"Reject",        h:0,   s:78},
+  {name:"Dead",          h:215, s:16}
+];
+const ST=ST_CFG.map(x=>x.name);
+const CLOSED_ST=["Reject","Dead","Non-Potential"];
+const STALE_STAGES=["Open","Communication","Follow Up","Potential"];
+const APP_STATUS=["Submitted","Offer Received","Visa Lodged","Approved","Rejected"];
+const FEE_STATUS=["Unpaid","Partial","Paid"];
+const stMeta=s=>ST_CFG.find(x=>x.name===s)||{name:s,h:215,s:50};
+const stStyle=s=>{const m=stMeta(s);return`--h:${m.h};--s:${m.s}%`};
+const LEGACY_MAP={"No Answer":"Follow Up","Interested":"Potential","Counseling":"Communication","Documents":"Potential","Applied":"Potential","Visa/Offer":"Potential","Enrolled":"Potential","Lost":"Reject"};
+const normStage=s=>ST.includes(s)?s:(LEGACY_MAP[s]||"New");
+
+const FD_BASIC=[["name","Full Name"],["phone","Phone Number"],["email","Email"],["city","City"],["source","Lead Source"],["assignee","Assigned To"]];
+const FD_STUDY=[["edu","Last Education"],["inst","Institution"],["ielts","English Test"],["country","Target Country"],["intake","Intake"],["budget","Budget"],["campaign","Ad Campaign"]];
+const DOCS=["Passport","SSC Cert/Marksheet","HSC Cert/Marksheet","Bachelor/Last Degree","IELTS / MOI","CV / Resume","Passport Photo","Bank Solvency"];
+const LOST_REASONS=["Budget issue","Study gap","No IELTS / Low score","Parents disagreed","Just exploring","Joined competitor","Unreachable","Other"];
+const DEFAULT_TAGS=[["Walk-in",200],["Urgent",0],["Parent Call",280],["Scholarship",145],["VIP",42],["Callback",320]];
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const BKEY="slcrm.lastbk",THKEY="slcrm.theme",OFFKEY="slcrm.offday";
+const $=s=>document.querySelector(s);
+
+const TD=[
+  ["First contact","Assalamu alaikum {name}, thank you for your interest in studying abroad. May we know a good time to talk about your plan?"],
+  ["No answer","Assalamu alaikum {name}, we tried calling you about your study abroad inquiry. Please tell us a convenient time to call."],
+  ["Slot reminder","Assalamu alaikum {name}, this is a reminder of your counseling session on {time}. Please confirm."],
+  ["Documents","Assalamu alaikum {name}, please send photos of your passport, SSC/HSC certificates and transcript so we can check your options for {country}."]
+];
+
+let TP=TD, TAGS=DEFAULT_TAGS.slice(), offDay=5;
+try{const v=localStorage.getItem(OFFKEY);if(v!==null)offDay=+v}catch(e){}
+
+let ME={id:"",email:"",name:"User",role:"staff",approved:false},USERS=[];
+const isAdmin=()=>ME.role==="admin";
+
+let L=[],tab="today",q="",fs="",fc="",fsrc="",fin="",ftag="",fasn="",ftStage="",cur=null,isNew=false,tt,sel=new Set(),bnrDismissed=false;
+let sk=[],wask=[],waFilter="followup",alertedIds=new Set();
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const addDRaw=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);if(n>0&&offDay>=0&&d.getDay()===offDay)d.setDate(d.getDate()+1);return iso(d)};
+const naDays=tries=>tries<=1?1:tries===2?2:4;
+const gl=id=>L.find(l=>l.id==id);
+const bn=(a,b)=>{if(a.next!==b.next)return a.next<b.next?-1:1;return(a.nextTime||"99:99")<(b.nextTime||"99:99")?-1:1};
+const cap=s=>s?s.trim().replace(/\b\w/g,c=>c.toUpperCase()):"";
+const ph=v=>{let d=String(v??"").replace(/\D/g,"");if(d.startsWith("880"))d=d.slice(3);if(d.length==10&&d[0]=="1")d="0"+d;return d};
+const wa=p=>"https://wa.me/880"+String(p).replace(/^0/,"");
+const pd=v=>{if(v==null||v==="")return"";if(typeof v=="number")return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const m=String(v).match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(!m)return"";let y=+m[3];if(y<100)y+=2e3;return y+"-"+m[2].padStart(2,0)+"-"+m[1].padStart(2,0)};
+const guess=t=>{t=t.toLowerCase();if(/dead|wrong\s*num|fake|invalid/.test(t))return"Dead";if(/reject|not\s*int|cancel/.test(t))return"Reject";if(/non[\s-]*pot|low\s*budget|not\s*elig/.test(t))return"Non-Potential";if(/old\s*stor|previous/.test(t))return"Old Story";if(/potent|inter|intar|ready|hot/.test(t))return"Potential";if(/comm|counsel|slot|talk|spoke/.test(t))return"Communication";if(/switch|phone\s*off|not\s*rec|called|no\s*ans|busy|follow/.test(t))return"Follow Up";if(/open/.test(t))return"Open";return"New"};
+const mk=o=>({id:Math.random().toString(36).slice(2,10),name:"",phone:"",email:"",city:"",edu:"",inst:"",ielts:"",country:"",intake:"",budget:"",source:"",campaign:"",assignee:isAdmin()?"":ME.name,stage:"New",lostReason:"",next:today(),nextTime:"",created:today(),appt:"",tries:0,docs:[],tags:[],apps:[],fee:{status:"Unpaid",total:0,paid:0},notes:[],...o});
+const addNote=(l,text)=>{l.notes.push({d:today(),by:ME.name,t:text})};
+const fmtNote=n=>`<div><span class="mu">${esc(n.d)}</span> ${n.by?`<span class="by">(${esc(n.by)})</span> `:""}${esc(n.t)}</div>`;
+const F=l=>!q||[l.name,l.phone,l.email,l.city,l.edu,l.inst,l.source,l.country,l.campaign,l.assignee,l.intake,l.budget,l.stage,(l.tags||[]).join(" ")].join(" ").toLowerCase().includes(q);
+const missingDocs=l=>DOCS.filter(d=>!(l.docs||[]).includes(d));
+const fill=(t,l)=>t.replace(/{name}/g,l.name||"").replace(/{time}/g,l.appt?l.appt.replace("T"," at "):"[time]").replace(/{country}/g,l.country||"your target country").replace(/{intake}/g,l.intake||"the upcoming intake").replace(/{missing_docs}/g,missingDocs(l).join(", ")||"none");
+const workedToday=l=>(l.notes||[]).some(n=>n.d===today());
+const cold=l=>(l.tries||0)>=4&&["Follow Up","New","Open"].includes(l.stage);
+const tagHue=name=>{const f=TAGS.find(x=>x[0].toLowerCase()===String(name).toLowerCase());if(f)return f[1];let h=0;for(let i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))%360;return h};
+const tagBadge=t=>`<span class="tg" style="--h:${tagHue(t)}">${esc(t)}</span>`;
+const uniq=fn=>[...new Set(L.map(fn).filter(Boolean))].sort();
+
+function ts(m){
+  const e=$("#ts");e.innerHTML=`<span>${esc(m)}</span>`;e.className="on";
+  clearTimeout(tt);tt=setTimeout(()=>{e.className=""},4200);
+}
+
+// ============================================================
+// SUPABASE CLOUD SYNC FUNCTIONS
+// ============================================================
+async function loadCloudData(){
+  if(!sb)return;
+  const {data:rows,error}=await sb.from("leads").select("id,data").order("updated_at",{ascending:false});
+  if(error){ts("Sync error: "+error.message);return}
+  L=(rows||[]).map(r=>mk({...r.data,id:r.id,stage:normStage(r.data.stage)}));
+  const {data:sets}=await sb.from("app_settings").select("key,value");
+  if(sets){
+    sets.forEach(s=>{
+      if(s.key==="templates"&&Array.isArray(s.value)&&s.value.length)TP=s.value;
+      if(s.key==="tags"&&Array.isArray(s.value)&&s.value.length)TAGS=s.value;
+      if(s.key==="offday"&&typeof s.value==="number")offDay=s.value;
+    });
+  }
+  if(isAdmin())await loadUsers();
+  render();
+}
+
+async function saveLeadCloud(l){
+  if(!sb)return;
+  if(!isAdmin()&&!l.assignee)l.assignee=ME.name;
+  const {error}=await sb.from("leads").upsert({
+    id:l.id,
+    assignee:(l.assignee||"").trim(),
+    data:l,
+    updated_by:ME.name,
+    updated_at:new Date().toISOString()
+  });
+  if(error)ts("Save failed: "+error.message);
+}
+
+async function saveManyCloud(arr){
+  if(!sb||!arr.length)return;
+  const payload=arr.map(l=>({
+    id:l.id,
+    assignee:(!isAdmin()&&!l.assignee)?ME.name:(l.assignee||"").trim(),
+    data:l,
+    updated_by:ME.name,
+    updated_at:new Date().toISOString()
+  }));
+  const {error}=await sb.from("leads").upsert(payload);
+  if(error)ts("Bulk save failed: "+error.message);
+}
+
+async function deleteLeadCloud(ids){
+  if(!sb||!ids.length)return;
+  const {error}=await sb.from("leads").delete().in("id",ids);
+  if(error)ts("Delete failed: "+error.message);
+}
+
+async function loadUsers(){
+  if(!sb||!isAdmin())return;
+  const {data,error}=await sb.from("profiles").select("*").order("created_at",{ascending:false});
+  if(!error&&data)USERS=data;
+}
+
+async function updateUserProfile(uid,patch,msg){
+  if(!sb||!isAdmin())return;
+  const {error}=await sb.from("profiles").update(patch).eq("id",uid);
+  if(error)return ts("Update failed: "+error.message);
+  await loadUsers();render();ts(msg);
+}
+
+async function deleteUser(uid){
+  if(!sb||!isAdmin()||uid===ME.id)return;
+  let {error}=await sb.rpc("admin_delete_user",{target:uid});
+  if(error){const r=await sb.from("profiles").delete().eq("id",uid);error=r.error}
+  if(error)return ts("Delete failed: "+error.message);
+  await loadUsers();render();ts("User deleted");
+}
+
+async function saveSettingCloud(key,value){
+  if(!sb||!isAdmin())return;
+  await sb.from("app_settings").upsert({key,value,updated_at:new Date().toISOString()});
+}
+
+// ============================================================
+// AUTHENTICATION FLOW
+// ============================================================
+let authMode="in";
+$("#at-in").onclick=()=>{authMode="in";$("#at-in").className="on";$("#at-up").className="";$("#af-name-w").hidden=true;$("#af-sub").textContent="Sign In";$("#af-msg").textContent=""};
+$("#at-up").onclick=()=>{authMode="up";$("#at-up").className="on";$("#at-in").className="";$("#af-name-w").hidden=false;$("#af-sub").textContent="Create Account";$("#af-msg").textContent=""};
+
+$("#auth-form").onsubmit=async e=>{
+  e.preventDefault();
+  if(!sb){$("#af-msg").textContent="Configure Supabase keys in index.html first.";return}
+  const email=$("#af-email").value.trim(),password=$("#af-pass").value,full_name=$("#af-name").value.trim();
+  $("#af-msg").textContent="Please wait...";
+  if(authMode==="up"){
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:full_name||email.split("@")[0]}}});
+    if(error)$("#af-msg").textContent=error.message;
+    else if(data&&data.session){$("#af-msg").textContent="";$("#af-pass").value="";await initSession()}
+    else $("#af-msg").textContent="Account created! Confirm your email, then Sign In. After that you will need to wait for admin approval.";
+  }else{
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    if(error)$("#af-msg").textContent=error.message;
+    else await initSession();
+  }
+};
+
+async function initSession(){
+  if(!sb){
+    $("#auth-screen").hidden=false;$("#cfg-warn").hidden=false;$("#app").hidden=true;return;
+  }
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){
+    $("#auth-screen").hidden=false;$("#app").hidden=true;return;
+  }
+  const {data:prof,error:pe}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
+  if(!pe&&!prof){
+    await sb.auth.signOut();ME.id="";L=[];USERS=[];
+    $("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
+    $("#af-msg").textContent="This account was removed by the admin.";return;
+  }
+  ME={
+    id:session.user.id,
+    email:session.user.email,
+    name:(prof&&prof.full_name)||session.user.user_metadata?.full_name||session.user.email.split("@")[0],
+    role:(prof&&prof.role)||"staff",
+    approved:Boolean(prof&&(prof.approved||prof.role==="admin"))
+  };
+  $("#auth-screen").hidden=true;
+  if(!ME.approved){
+    $("#app").hidden=true;
+    $("#pend-email").textContent=ME.email;
+    $("#pending-screen").hidden=false;
+    return;
+  }
+  $("#pending-screen").hidden=true;
+  $("#ubadge").textContent=`👤 ${ME.name} (${isAdmin()?"Admin":"Staff"})`;
+  $("#app").hidden=false;
+  await loadCloudData();
+}
+
+async function doLogout(){
+  $("#menu").hidden=true;
+  if(sb)await sb.auth.signOut();
+  ME.id="";L=[];USERS=[];$("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
+}
+// Auto-check access every 20s: approves open instantly, blocked/deleted users are locked out
+setInterval(async()=>{
+  if(!sb||!ME.id)return;
+  const {data:p,error}=await sb.from("profiles").select("approved,role").eq("id",ME.id).maybeSingle();
+  if(error)return;
+  if(!p||Boolean(p.approved||p.role==="admin")!==ME.approved)await initSession();
+},20000);
+$("#logout").onclick=doLogout;
+$("#pend-out").onclick=doLogout;
+$("#pend-chk").onclick=async()=>{ts("Checking approval...");await initSession()};
+$("#refbtn").onclick=async()=>{ts("Refreshing...");await loadCloudData();ts("Synced with cloud")};
+
+// Tools Dropdown
+$("#menubtn").onclick=e=>{e.stopPropagation();$("#menu").hidden=!$("#menu").hidden};
+document.addEventListener("click",e=>{if(!e.target.closest(".dd"))$("#menu").hidden=true});
+
+// Reminders
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},220)}catch(e){}}
+function checkReminders(){
+  const now=new Date(),t=today(),upcoming=[];
+  L.forEach(l=>{
+    if(!l.nextTime||l.next!==t||CLOSED_ST.includes(l.stage))return;
+    const [hh,mm]=l.nextTime.split(":").map(Number);if(isNaN(hh)||isNaN(mm))return;
+    const target=new Date();target.setHours(hh,mm,0,0);
+    const diffMin=Math.round((target-now)/60000);
+    if(diffMin<=15&&diffMin>=-15){upcoming.push({l,diffMin});if(!alertedIds.has(l.id)){alertedIds.add(l.id);beep()}}
+  });
+  const el=$("#rembnr");if(!upcoming.length){el.innerHTML="";return}
+  el.innerHTML=upcoming.map(({l,diffMin})=>`<div class="banner alert-bar"><span>⏰ Callback ${diffMin>0?`in ${diffMin} min`:diffMin===0?"NOW":`${-diffMin} min ago`}: <b>${esc(l.name||l.phone)}</b> (${esc(l.nextTime)})</span><div class="hb">${l.phone?`<a class="sm" style="background:var(--ac);color:var(--act);border-color:var(--ac);border-radius:7px;padding:4px 10px;text-decoration:none" href="tel:${esc(l.phone)}">📞 Call</a>`:""}<button class="sm" data-remopen="${l.id}">Open</button><button class="sm" data-remdis="${l.id}">Dismiss</button></div></div>`).join("");
+  el.querySelectorAll("[data-remopen]").forEach(b=>b.onclick=()=>open(b.dataset.remopen));
+  el.querySelectorAll("[data-remdis]").forEach(b=>b.onclick=async()=>{const l=gl(b.dataset.remdis);if(l){l.nextTime="";await saveLeadCloud(l);checkReminders();render()}});
+}
+setInterval(checkReminders,60000);
+
+// Daily Report
+function buildDailyReport(){
+  const t=today(),worked=L.filter(workedToday);
+  const feeCollected=L.reduce((s,l)=>s+(+(l.fee&&l.fee.paid)||0),0);
+  return[
+    `📊 Daily Lead CRM Report (${ME.name}) — ${t}`,
+    `• New leads today: ${L.filter(l=>l.created===t).length}`,
+    `• Follow-ups completed today: ${worked.length}`,
+    `• Potential: ${L.filter(l=>l.stage==="Potential").length} | Communication: ${L.filter(l=>l.stage==="Communication").length} | Follow Up: ${L.filter(l=>l.stage==="Follow Up").length}`,
+    `• Reject / Dead: ${L.filter(l=>l.stage==="Reject"||l.stage==="Dead").length}`,
+    `• Counseling slots today: ${L.filter(l=>l.appt&&l.appt.slice(0,10)===t).length}`,
+    `• Total fees collected: ${feeCollected.toLocaleString()}`,
+    `• Total pipeline: ${L.length} leads`
+  ].join("\n");
+}
+async function copyDailyReport(){
+  const txt=buildDailyReport();
+  try{await navigator.clipboard.writeText(txt);ts("Daily report copied!")}
+  catch(e){cur=null;$("#md").innerHTML=`<div class="mo"><div class="mt"><h2>📊 Daily Report</h2><button id="x">✕</button></div><textarea rows="9" style="margin-top:8px">${esc(txt)}</textarea><div class="ft"><span class="mu">Copy the text above</span><button id="x2" class="p">Done</button></div></div>`;$("#md").hidden=false;$("#x2").onclick=shut}
+}
+
+// Stale & Duplicate Helpers
+function lastActivityDate(l){let d=l.created||today();(l.notes||[]).forEach(n=>{if(n.d&&n.d>d)d=n.d});return d}
+function staleDays(l){if(!STALE_STAGES.includes(l.stage))return 0;const diff=Math.floor((new Date(today())-new Date(lastActivityDate(l)))/864e5);return diff>=7?diff:0}
+function normName(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\s]/g,"").replace(/\s+/g," ").trim()}
+function namesSimilar(a,b){const na=normName(a),nb=normName(b);if(!na||!nb||na.length<4||nb.length<4)return false;if(na===nb)return true;const ta=na.split(" ").filter(w=>w.length>2),tb=nb.split(" ").filter(w=>w.length>2);if(ta.length<2||tb.length<2)return false;const sb2=new Set(tb),c=ta.filter(w=>sb2.has(w)).length;return c>=2&&c/Math.max(ta.length,tb.length)>=.66}
+function findDuplicates(){
+  const pairs=[],seen=new Set();
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    const a=L[i],b=L[j],r=[];
+    const ea=(a.email||"").trim().toLowerCase(),eb=(b.email||"").trim().toLowerCase();
+    if(ea&&eb&&ea===eb)r.push("Same email");
+    if(a.phone&&b.phone&&a.phone===b.phone)r.push("Same phone");
+    if(namesSimilar(a.name,b.name))r.push(normName(a.name)===normName(b.name)?"Same name":"Similar name");
+    if(r.length){const k=a.id+"|"+b.id;if(!seen.has(k)){seen.add(k);pairs.push({a,b,reasons:r})}}
+  }
+  return pairs;
+}
+async function mergeLeads(keepId,dropId){
+  if(!isAdmin())return ts("Only Admin can merge/delete duplicates");
+  const keep=gl(keepId),drop=gl(dropId);if(!keep||!drop||keep===drop)return;
+  ["name","phone","email","city","edu","inst","ielts","country","intake","budget","source","campaign","assignee","appt","lostReason","nextTime"].forEach(k=>{if(!keep[k]&&drop[k])keep[k]=drop[k]});
+  addNote(keep,drop.phone&&keep.phone&&drop.phone!==keep.phone?`Merged duplicate (${drop.name||""}) — Alt phone: ${drop.phone}`:`Merged duplicate (${drop.name||drop.phone})`);
+  (drop.notes||[]).forEach(n=>{if(!keep.notes.some(x=>x.d===n.d&&x.t===n.t))keep.notes.push(n)});
+  keep.notes.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+  keep.docs=[...new Set([...(keep.docs||[]),...(drop.docs||[])])];
+  keep.tags=[...new Set([...(keep.tags||[]),...(drop.tags||[])])];
+  keep.apps=[...(keep.apps||[]),...(drop.apps||[])];
+  L=L.filter(x=>x.id!==dropId);
+  await saveLeadCloud(keep);await deleteLeadCloud([dropId]);
+  render();ts("Merged into "+(keep.name||keep.phone));
+}
+
+const matchAsn=l=>!fasn||(fasn==="__none__"?!(l.assignee||"").trim():(l.assignee||"")==fasn);
+function getFilteredLeads(){
+  return L.filter(l=>F(l)&&(!fs||l.stage==fs)&&(!fc||l.country==fc)&&(!fsrc||l.source==fsrc)&&(!fin||l.intake==fin)&&(!ftag||(l.tags||[]).includes(ftag))&&matchAsn(l)).sort((x,y)=>y.created>x.created?1:-1);
+}
+
+// Export Excel / CSV
+function toExportRows(arr){
+  return arr.map(l=>({
+    Date:l.created,Name:l.name,Phone:l.phone,Email:l.email,City:l.city,
+    "Last education":l.edu,Institution:l.inst,"English test":l.ielts,
+    "Target country":l.country,Intake:l.intake,Budget:l.budget||"",
+    Source:l.source,Campaign:l.campaign||"","Assigned to":l.assignee||"",
+    Tags:(l.tags||[]).join(", "),
+    "Fee Status":(l.fee&&l.fee.status)||"Unpaid","Fee Total":(l.fee&&l.fee.total)||0,"Fee Paid":(l.fee&&l.fee.paid)||0,
+    Applications:(l.apps||[]).map(a=>`${a.uni} (${a.course}) - ${a.status}`).join(" | "),
+    "Counseling time":l.appt||"",Tries:l.tries||0,Stage:l.stage,
+    "Reject/Dead reason":l.lostReason||"",
+    Documents:(l.docs||[]).join(", "),
+    "Next follow-up":l.next,"Callback time":l.nextTime||"",
+    Notes:l.notes.map(n=>`${n.d}${n.by?" ("+n.by+")":""}: ${n.t}`).join(" | ")
+  }));
+}
+function exportLeads(arr,fmt="xlsx",prefix="leads-backup",isFullBackup=false){
+  if(!arr.length)return ts("No leads to export");
+  if(typeof XLSX=="undefined")return ts("Excel library failed to load");
+  const ws=XLSX.utils.json_to_sheet(toExportRows(arr));
+  let bl,fn;
+  if(fmt==="csv"){bl=new Blob(["\uFEFF"+XLSX.utils.sheet_to_csv(ws)],{type:"text/csv;charset=utf-8"});fn=prefix+"-"+today()+".csv"}
+  else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Leads");bl=new Blob([XLSX.write(wb,{type:"array",bookType:"xlsx"})]);fn=prefix+"-"+today()+".xlsx"}
+  const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=fn;a.click();
+  if(isFullBackup){localStorage.setItem(BKEY,today());renderBanner()}
+  ts(`Exported ${arr.length} leads (${fmt.toUpperCase()})`);
+}
+
+function printLead(l){
+  const docs=l.docs||[],tags=l.tags||[],notes=l.notes||[],apps=l.apps||[],fee=l.fee||{status:"Unpaid",total:0,paid:0};
+  $("#print-area").innerHTML=`
+    <div class="pr-head">
+      <div><h1>Student Counseling Sheet</h1><div style="font-size:12px;color:#444;margin-top:2px">Study Abroad Lead Profile &amp; Assessment</div></div>
+      <div class="pr-meta">Printed: ${today()} by ${esc(ME.name)}<br>Status: <b>${esc(l.stage)}</b>${l.appt?" · Slot: "+esc(l.appt.replace("T"," ")):""}</div>
+    </div>
+    <div class="pr-sec"><h2>Student Information</h2><div class="pr-grid">
+      <div class="pr-f"><b>Full Name</b><span>${esc(l.name||"—")}</span></div>
+      <div class="pr-f"><b>Phone</b><span>${esc(l.phone||"—")}</span></div>
+      <div class="pr-f"><b>Email</b><span>${esc(l.email||"—")}</span></div>
+      <div class="pr-f"><b>City</b><span>${esc(l.city||"—")}</span></div>
+      <div class="pr-f"><b>Assigned To</b><span>${esc(l.assignee||"Unassigned")}</span></div>
+      <div class="pr-f"><b>Fee Status</b><span>${esc(fee.status)} (Paid: ${fee.paid||0} / ${fee.total||0})</span></div>
+    </div></div>
+    <div class="pr-sec"><h2>Academic &amp; Study Abroad Plan</h2><div class="pr-grid">
+      <div class="pr-f"><b>Last Education</b><span>${esc(l.edu||"—")}</span></div>
+      <div class="pr-f"><b>Institution</b><span>${esc(l.inst||"—")}</span></div>
+      <div class="pr-f"><b>English Test</b><span>${esc(l.ielts||"—")}</span></div>
+      <div class="pr-f"><b>Target Country</b><span>${esc(l.country||"—")}</span></div>
+      <div class="pr-f"><b>Preferred Intake</b><span>${esc(l.intake||"—")}</span></div>
+      <div class="pr-f"><b>Budget</b><span>${esc(l.budget||"—")}</span></div>
+    </div></div>
+    ${apps.length?`<div class="pr-sec"><h2>University Applications (${apps.length})</h2><div class="pr-notes">${apps.map(a=>`<div><b>${esc(a.uni)}</b> — ${esc(a.course||"-")} · <b>${esc(a.status)}</b>${a.deadline?" (Deadline: "+esc(a.deadline)+")":""}</div>`).join("")}</div></div>`:""}
+    <div class="pr-sec"><h2>Document Checklist (${docs.length}/${DOCS.length})</h2><div class="pr-docs">${DOCS.map(d=>`<div>${docs.includes(d)?"☑":"☐"} ${esc(d)}</div>`).join("")}</div></div>
+    <div class="pr-sec"><h2>Audit &amp; Note History</h2><div class="pr-notes">${notes.length?notes.slice().reverse().slice(0,10).map(n=>`<div><b>${esc(n.d)}${n.by?" ("+esc(n.by)+")":""}:</b> ${esc(n.t)}</div>`).join(""):"<div>No notes yet.</div>"}</div></div>
+    <div class="pr-sec"><h2>Counselor Remarks</h2><div class="pr-box"></div></div>
+    <div class="pr-sign"><div>Student Signature</div><div>Counselor Signature &amp; Date</div></div>`;
+  window.print();
+}
+
+// Theme
+function applyTheme(t){
+  if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+  else document.documentElement.removeAttribute("data-theme");
+  const isDark=t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches);
+  $("#thm").textContent=isDark?"☀️ Light Mode":"🌙 Dark Mode";
+}
+applyTheme(localStorage.getItem(THKEY)||"");
+$("#thm").onclick=()=>{const curT=document.documentElement.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const nxt=curT==="dark"?"light":"dark";localStorage.setItem(THKEY,nxt);applyTheme(nxt);$("#menu").hidden=true};
+
+function renderBanner(){$("#bnr").innerHTML=""}
+
+// Quick Paste Parser
+function parseLeadBlock(block){
+  const lines=block.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return null;
+  const o={name:"",phone:"",email:"",city:"",edu:"",inst:"",ielts:"",country:"",intake:"",budget:"",source:"",campaign:""};
+  let extraNotes=[];if(/filled out your form|facebook|fb lead/i.test(block))o.source="Facebook";
+  lines.forEach(line=>{
+    const clean=line.replace(/^[\-\*•▪►➤]+\s*/,""),m=clean.match(/^([^:]{2,65}?)\s*[:：]\s*(.+)$/);
+    if(m){
+      const k=m[1].toLowerCase().trim(),v=m[2].trim();if(!v)return;
+      if(/^(full\s*name|student\s*name|your\s*name|name)\??$/.test(k))o.name=v;
+      else if(/(phone|mobile|whatsapp|contact|number|cell)/.test(k))o.phone=ph(v);
+      else if(/(e-?mail)/.test(k))o.email=v;
+      else if(/(city|district|location|address|from)/.test(k))o.city=cap(v);
+      else if(/(institution|university|college|school|institute)/.test(k))o.inst=v;
+      else if(/(qualification|education|last\s*study|degree|academic|passed)/.test(k))o.edu=v;
+      else if(/(english|ielts|ilets|pte|toefl|duolingo|moi)/.test(k))o.ielts=v;
+      else if(/(country|destination|prefer)/.test(k))o.country=v;
+      else if(/(intake|session|semester)/.test(k))o.intake=v;
+      else if(/(budget|fund|tuition)/.test(k))o.budget=v;
+      else if(/(source|lead\s*from|platform)/.test(k))o.source=v;
+      else if(/(campaign|ad\s*name)/.test(k))o.campaign=v;
+      else extraNotes.push(m[1].trim()+": "+v);
+    }else{
+      const em=clean.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);if(em&&!o.email)o.email=em[0];
+      const pm=clean.match(/(?:\+?88)?0?1[3-9]\d[\d\s\-]{7,9}/);if(pm&&!o.phone)o.phone=ph(pm[0]);
+    }
+  });
+  if(!o.name&&!o.phone)return null;
+  if(extraNotes.length)o.notes=[{d:today(),by:ME.name,t:extraNotes.join(" | ")}];
+  return o;
+}
+function parsePastedText(txt){
+  const raw=txt.trim();if(!raw)return[];let chunks=[];
+  if(/(?:^|\n)\s*Hello!?\s*I filled out/i.test(raw))chunks=raw.split(/(?=(?:^|\n)\s*Hello!?\s*I filled out)/i);
+  else if((raw.match(/(?:^|\n)\s*(?:full\s*name|student\s*name|name)\s*:/gi)||[]).length>1)chunks=raw.split(/(?=(?:^|\n)\s*(?:full\s*name|student\s*name|name)\s*:)/i);
+  else if(/\n\s*\n/.test(raw)){const p=raw.split(/\n\s*\n+/).map(s=>s.trim()).filter(Boolean);chunks=p.filter(x=>/(?:\+?88)?0?1[3-9]\d[\d\s\-]{7,9}/.test(x)).length>1?p:[raw]}
+  else chunks=[raw];
+  return chunks.map(parseLeadBlock).filter(Boolean);
+}
+
+function openPasteModal(){
+  cur=null;
+  $("#md").innerHTML=`<div class="mo">
+    <div class="mt"><h2>📋 Quick Paste Leads</h2><button id="x">✕</button></div>
+    <p class="mu" style="margin:0 0 8px">Paste one or multiple student form messages (Facebook / WhatsApp). Fields auto-fill &amp; duplicate phones merge automatically.</p>
+    <textarea id="ptxt" rows="8" placeholder="Hello! I filled out your form...&#10;Full name: Arafat Hassan Megh&#10;Phone number: 01796-071085&#10;City: rajshahi&#10;Last Educational Institution?: RUET&#10;Your Last Educational Qualification?: BSc in EEE&#10;Have you completed any English Language Test?: NO&#10;Email: arafathassanmegh10@gmail.com"></textarea>
+    <div class="g" style="margin:8px 0">
+      <label>Default Source<input id="psrc" value="Facebook"></label>
+      <label>Default Target Country<input id="pctry" placeholder="e.g. Fiji, UK"></label>
+      <label>Assign To<input id="pasn" list="staff-dl" value="${esc(isAdmin()?"":ME.name)}" ${isAdmin()?"":"readonly"} placeholder="Staff / Counselor"></label>
+    </div>
+    <div id="ppv" class="pv"></div>
+    <div class="ft"><span id="pcnt" class="mu">Paste text above to preview</span><div class="hb"><button id="pclr">Clear</button><button id="padd" class="p" disabled>Import to Cloud</button></div></div>
+  </div>`;
+  $("#md").hidden=false;
+  const ta=$("#ptxt"),pv=$("#ppv"),cntEl=$("#pcnt"),btn=$("#padd");let parsed=[];
+  const upd=()=>{
+    parsed=parsePastedText(ta.value);
+    const defSrc=$("#psrc").value.trim(),defCtry=$("#pctry").value.trim(),defAsn=$("#pasn").value.trim();
+    parsed.forEach(p=>{if(!p.source&&defSrc)p.source=defSrc;if(!p.country&&defCtry)p.country=defCtry;p.assignee=isAdmin()?defAsn:ME.name});
+    if(!parsed.length){pv.innerHTML="";cntEl.textContent=ta.value.trim()?"No valid name or phone detected":"Paste text above to preview";btn.disabled=true;return}
+    btn.disabled=false;cntEl.textContent=parsed.length+" lead"+(parsed.length>1?"s":"")+" ready";
+    pv.innerHTML=parsed.map(p=>{const dup=p.phone&&L.find(x=>x.phone===p.phone);return`<div class="pvc"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name||"(No name)")}</b><span class="${dup?"rd":"mu"}">${dup?"⚠️ Existing (will merge)":"✨ New lead"}</span></div><div class="mu">${[p.phone,p.city,p.edu,p.inst,p.ielts&&"English: "+p.ielts,p.email,p.source].filter(Boolean).map(esc).join(" · ")}</div></div>`}).join("");
+  };
+  ta.oninput=upd;$("#psrc").oninput=upd;$("#pctry").oninput=upd;$("#pasn").oninput=upd;
+  $("#pclr").onclick=()=>{ta.value="";upd();ta.focus()};
+  btn.onclick=async()=>{
+    let added=0,merged=0,toSave=[];
+    parsed.forEach(p=>{
+      const ex=p.phone&&L.find(x=>x.phone===p.phone);
+      if(ex){
+        ["name","email","city","edu","inst","ielts","country","intake","budget","source","campaign","assignee"].forEach(k=>{if(!ex[k]&&p[k])ex[k]=p[k]});
+        addNote(ex,"Re-inquired via Quick Paste"+(p.notes&&p.notes[0]?" ("+p.notes[0].t+")":""));
+        toSave.push(ex);merged++;
+      }else{const nl=mk(p);L.unshift(nl);toSave.push(nl);added++}
+    });
+    await saveManyCloud(toSave);shut();ts(added+" added"+(merged?", "+merged+" merged":""));
+  };
+  ta.focus();
+}
+
+// Excel Import
+async function imp(wb){
+  let a=0,m=0,toSave=[];
+  wb.SheetNames.forEach(sn=>{
+    XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:""}).forEach(r=>{
+      const g={},cm=[];Object.keys(r).forEach(k=>{const lk=k.trim().toLowerCase();g[lk]=r[k];if(/comment|note/.test(lk)&&String(r[k]).trim())cm.push(String(r[k]).trim())});
+      const name=String(g.name||g.full_name||g["full name"]||g["student name"]||"").trim();
+      const p=ph(g.number||g.phone||g.phone_number||g["phone number"]||g.mobile||g.whatsapp||"");
+      if(!name&&!p)return;
+      const cr=pd(g.date||g.created_time)||today(),ex=p&&L.find(x=>x.phone===p);
+      if(ex){let ch=0;cm.forEach(c=>{if(!ex.notes.some(n=>n.t==c)){ex.notes.push({d:cr,by:ME.name,t:c});ch=1}});if(ch){toSave.push(ex);m++}return}
+      const rawSt=String(g.stage||g.status||"").trim(),st=ST.includes(rawSt)?rawSt:(LEGACY_MAP[rawSt]||guess(cm.join(" ")));
+      const nx=g["next follow-up"]!==undefined?pd(g["next follow-up"]):(CLOSED_ST.includes(st)?"":today());
+      const src=String(g["leads from"]||g.source||g.platform||(/facebook|fb/i.test(sn)||g.campaign_name?"Facebook":/offline/i.test(sn)?"Offline":"")).trim();
+      const nl=mk({
+        name,phone:p,email:String(g["e-mail"]||g.email||"").trim(),city:cap(String(g.city||"").trim()),
+        edu:String(g["last education"]||g["last study"]||g["your last educational qualification?"]||g.edu||"").trim(),
+        inst:String(g.institution||g["last educational institution?"]||"").trim(),
+        ielts:String(g.ielts||g.ilets||g["english test"]||g["have you completed any english language test?"]||"").trim(),
+        country:String(g["target country"]||g.country||"").trim(),intake:String(g.intake||"").trim(),budget:String(g.budget||"").trim(),
+        source:src,campaign:String(g.campaign||g.campaign_name||g.ad_name||"").trim(),
+        assignee:isAdmin()?String(g["assigned to"]||g.assignee||g.counselor||g.staff||"").trim():ME.name,
+        stage:st,lostReason:String(g["reject/dead reason"]||g["lost reason"]||"").trim(),
+        next:nx,nextTime:String(g["callback time"]||"").trim(),created:cr,appt:String(g["counseling time"]||"").trim(),tries:+g.tries||0,
+        docs:String(g.documents||"").split(",").map(s=>s.trim()).filter(d=>DOCS.includes(d)),
+        tags:String(g.tags||"").split(",").map(s=>s.trim()).filter(Boolean),
+        notes:cm.map(c=>({d:cr,by:ME.name,t:c}))
+      });
+      L.push(nl);toSave.push(nl);a++;
+    });
+  });
+  await saveManyCloud(toSave);render();ts(a+" new leads imported, "+m+" updated");
+}
+
+function dlICS(l){
+  if(!l.appt)return ts("Set a counseling time first");
+  const dt=l.appt.replace(/[-:]/g,"").slice(0,13)+"00",endD=new Date(l.appt);endD.setMinutes(endD.getMinutes()+30);
+  const dtEnd=new Date(endD.getTime()-endD.getTimezoneOffset()*6e4).toISOString().replace(/[-:]/g,"").slice(0,15);
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//StudyAbroadCRM//EN","BEGIN:VEVENT","DTSTART:"+dt,"DTEND:"+dtEnd,"SUMMARY:Counseling: "+(l.name||l.phone),"DESCRIPTION:Phone: "+l.phone,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="counseling-"+(l.name||"lead").replace(/\W+/g,"-")+".ics";a.click();
+}
+
+const badge=s=>`<span class="b" style="${stStyle(s)}">${esc(s)}</span>`;
+function nx(l){if(!l.next)return"";const d=Math.round((new Date(l.next)-new Date(today()))/864e5),tm=l.nextTime?` ⏰${esc(l.nextTime)}`:"";return d<0?`<span class="rd">${-d}d overdue${tm}</span>`:d==0?"Today"+tm:l.next+tm}
+function row(l){
+  const n=l.notes[l.notes.length-1],dc=(l.docs||[]).length,sd=staleDays(l),tgs=(l.tags||[]).map(tagBadge).join(""),ac=(l.apps||[]).length;
+  return`<div class="row" style="${stStyle(l.stage)}" data-id="${l.id}">
+    <div class="rm">
+      <b>${esc(l.name||"(No name)")}</b> ${badge(l.stage)}${sd?`<span class="stlb">⏳ ${sd}d stale</span>`:""} ${tgs}<span class="mu">${esc(l.phone)}</span>
+      <div class="mu">${[l.city,l.country,l.edu,dc&&"📄 "+dc+"/"+DOCS.length,ac&&"🎓 "+ac+" app",l.fee&&l.fee.paid>0&&"💰 "+l.fee.status,l.assignee&&"👤 "+l.assignee,l.appt&&"🗓 "+l.appt.replace("T"," ")].filter(Boolean).map(esc).join(" · ")}</div>
+      ${n?`<div class="mu">${n.by?`<b>${esc(n.by)}:</b> `:""}“${esc(n.t)}”</div>`:""}
+    </div>
+    <div class="act"><span class="mu">${nx(l)}</span>${l.phone?`<a href="tel:${esc(l.phone)}">📞 Call</a><a target="_blank" rel="noopener" href="${wa(l.phone)}">💬 WA</a>`:""}<button data-sn="1" class="sm">+1d</button><button data-sn="3" class="sm">+3d</button><button data-sn="7" class="sm">+7d</button></div>
+  </div>`;
+}
+
+async function moveOverdueToday(){
+  const t=today(),ov=L.filter(l=>l.next&&l.next<t&&!CLOSED_ST.includes(l.stage)&&!cold(l));if(!ov.length)return;
+  ov.forEach(l=>{l.next=t});await saveManyCloud(ov);render();ts(`Moved ${ov.length} overdue leads to Today`);
+}
+async function spreadOverdue(){
+  const t=today(),ov=L.filter(l=>l.next&&l.next<t&&!CLOSED_ST.includes(l.stage)&&!cold(l)).sort(bn);if(!ov.length)return;
+  let dayOffset=0,countOnDay=0;
+  ov.forEach(l=>{
+    if(countOnDay>=10){dayOffset++;countOnDay=0}
+    let d=new Date();d.setDate(d.getDate()+dayOffset);
+    while(offDay>=0&&d.getDay()===offDay){dayOffset++;d=new Date();d.setDate(d.getDate()+dayOffset)}
+    l.next=iso(d);countOnDay++;
+  });
+  await saveManyCloud(ov);render();ts(`Spread ${ov.length} overdue leads (10/day)`);
+}
+
+function stageChips(active,dataAttr){
+  return`<div class="chips"><button class="chip${!active?" on":""}" style="--h:174;--s:70%" ${dataAttr}="">All <b>${L.length}</b></button>${ST_CFG.map(c=>`<button class="chip${active===c.name?" on":""}" style="--h:${c.h};--s:${c.s}%" ${dataAttr}="${c.name}"><span class="dot"></span>${c.name} <b>${L.filter(l=>l.stage===c.name).length}</b></button>`).join("")}</div>`;
+}
+
+function vToday(){
+  const t=today(),staff=uniq(l=>l.assignee),c=(n,l,col="")=>`<div class="st" style="--stc:${col||"var(--ac)"}"><b>${n}</b><span>${l}</span></div>`;
+  const matchS=l=>!ftStage||l.stage===ftStage;
+  const all=L.filter(l=>l.next&&!CLOSED_ST.includes(l.stage)&&!cold(l)&&matchAsn(l)&&matchS(l)),A=all.filter(F);
+  const ov=A.filter(l=>l.next<t).sort(bn),td=A.filter(l=>l.next==t).sort(bn),up=A.filter(l=>l.next>t).sort(bn).slice(0,20);
+  const staleList=L.filter(l=>staleDays(l)>0&&F(l)&&matchAsn(l)&&matchS(l)).sort((a,b)=>staleDays(b)-staleDays(a));
+  const doneList=L.filter(l=>workedToday(l)&&F(l)&&matchAsn(l)&&matchS(l));
+  const remDue=ov.length+td.length,totalToday=doneList.length+remDue,pct=totalToday?Math.round(doneList.length/totalToday*100):0;
+
+  const progHtml=`<div class="prog"><div class="prog-top"><span>✅ Daily Progress: <b>${doneList.length} / ${totalToday}</b> done today (${pct}%) ${offDay>=0?`<span class="mu">· Off-day: ${DAYS[offDay]}</span>`:""}</span><div class="hb">${isAdmin()?`<select id="fasn" style="width:auto;padding:4px 9px;font-size:12px"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}<button id="copyrep" class="sm p">📊 Copy Daily Report</button></div></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div></div>`;
+  const ovTools=ov.length?`<div class="hb"><button id="ovtoday" class="sm">Move all to Today</button><button id="ovspread" class="sm">Spread 10/day</button></div>`:"";
+  const sec=(h,a,k,extra="")=>a.length?`<h2 class="${k}"><span>${h} (${a.length})</span>${extra}</h2>${a.map(row).join("")}`:"";
+  const doneSec=doneList.length?`<details><summary>✅ Done Today (${doneList.length})</summary>${doneList.map(row).join("")}</details>`:"";
+
+  return`<div class="sts">${c(L.length,"Total Leads","#2563eb")}${c(L.filter(l=>l.stage==="Potential").length,"Potential","#059669")}${c(L.filter(l=>l.stage==="Follow Up").length,"Follow Up","#ea580c")}${c(L.filter(l=>l.stage==="Communication").length,"Communication","#7c3aed")}${c(all.filter(l=>l.next<t).length,"Overdue","#dc2626")}${c(all.filter(l=>l.next==t).length,"Due Today","#0891b2")}</div>`+progHtml+stageChips(ftStage,"data-ftst")+(sec("🗓 Counseling Today",L.filter(l=>l.appt&&l.appt.slice(0,10)==t&&F(l)&&matchAsn(l)&&matchS(l)).sort((x,y)=>x.appt<y.appt?-1:1),"")+sec("⚠️ Stale Leads (7+ days idle)",staleList,"wn")+sec("🔴 Overdue",ov,"rd",ovTools)+sec("📌 Due Today",td,"")+sec("📆 Upcoming",up,"mu")+sec("❄️ Cold (4+ no-answer)",L.filter(l=>cold(l)&&F(l)&&matchAsn(l)&&matchS(l)),"mu")||`<div class="w"><h2>All caught up! 🎉</h2><p class="mu">No follow-ups due for this filter.</p></div>`)+doneSec;
+}
+
+function vCall(){
+  const t=today(),a=L.filter(l=>l.next&&l.next<=t&&!CLOSED_ST.includes(l.stage)&&!cold(l)&&!sk.includes(l.id)&&matchAsn(l)).sort(bn),l=a[0];
+  if(!l)return`<div class="w"><h2>All calls done 🎉</h2><p class="mu">No more follow-ups due right now.</p></div>`;
+  const sd=staleDays(l),nextNa=naDays((l.tries||0)+1);
+  return`<div class="cl" style="${stStyle(l.stage)}" data-cl="${l.id}">
+    <div class="mu">${a.length} left in queue · Keys: <span class="kbd">1</span> Potential <span class="kbd">2</span> Comm <span class="kbd">3</span> Follow Up <span class="kbd">4</span> Non-Pot <span class="kbd">5</span> Reject <span class="kbd">Space</span> Skip</div>
+    <h2 style="font-size:22px">${esc(l.name||"(No name)")} ${badge(l.stage)}${sd?`<span class="stlb">⏳ ${sd}d stale</span>`:""}</h2>
+    ${(l.tags||[]).length?`<div style="margin-bottom:6px">${l.tags.map(tagBadge).join("")}</div>`:""}
+    <div style="font-size:26px;font-weight:700">${esc(l.phone)}</div>
+    <div class="mu">${[l.city,l.country,l.edu,l.inst,l.ielts&&"English: "+l.ielts,l.assignee&&"👤 "+l.assignee,l.nextTime&&"⏰ "+l.nextTime].filter(Boolean).map(esc).join(" · ")}</div>
+    <div class="nl">${l.notes.slice(-3).reverse().map(fmtNote).join("")||'<span class="mu">No notes yet.</span>'}</div>
+    <div class="qa"><a href="tel:${esc(l.phone)}">📞 Call Now</a><a target="_blank" rel="noopener" href="${wa(l.phone)}">💬 WhatsApp</a>${TP.slice(0,2).map(([n,tpl])=>`<a target="_blank" rel="noopener" href="${wa(l.phone)}?text=${encodeURIComponent(fill(tpl,l))}">⚡ ${esc(n)}</a>`).join("")}<button data-open="${l.id}">Open Full Lead</button></div>
+    <input id="cn" placeholder="Write a quick call note (optional)...">
+    <div class="qa" style="margin-top:8px">${["Phone off","Call later","Wants IELTS first","Parents involved","Budget tight","Old story"].map(x=>`<button data-qn="${x}" class="sm">${x}</button>`).join("")}</div>
+    <div class="qa" style="margin-top:6px">
+      <button data-o="pot" class="obtn" style="${stStyle("Potential")}">Potential +3d <span class="kbd">1</span></button>
+      <button data-o="comm" class="obtn" style="${stStyle("Communication")}">Communication +3d <span class="kbd">2</span></button>
+      <button data-o="fu" class="obtn" style="${stStyle("Follow Up")}">Follow Up +${nextNa}d <span class="kbd">3</span></button>
+      <button data-o="npot" class="obtn" style="${stStyle("Non-Potential")}">Non-Potential <span class="kbd">4</span></button>
+      <button data-o="old" class="obtn" style="${stStyle("Old Story")}">Old Story +14d</button>
+      <button data-o="rej" class="obtn" style="${stStyle("Reject")}">Reject <span class="kbd">5</span></button>
+      <button data-o="dead" class="obtn" style="${stStyle("Dead")}">Dead</button>
+      <button data-o="sk">Skip <span class="kbd">Space</span></button>
+    </div>
+    <div id="lrbox" hidden style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)"><div class="mu" style="margin-bottom:6px">Select Reject Reason:</div><div class="qa">${LOST_REASONS.map(r=>`<button data-lr="${esc(r)}" class="sm d">${esc(r)}</button>`).join("")}</div></div>
+  </div>`;
+}
+
+async function out(k,lostReason=""){
+  const el=$("#m [data-cl]");if(!el)return;
+  const l=gl(el.dataset.cl),n=($("#cn")?$("#cn").value:"").trim();
+  if(k=="sk"){sk.push(l.id);return render()}
+  if(k=="rej"&&!lostReason){const box=$("#lrbox");if(box){box.hidden=false;return}}
+  if(k=="fu"){
+    l.tries=(l.tries||0)+1;const d=naDays(l.tries);l.stage="Follow Up";l.next=addD(d);l.nextTime="";
+    addNote(l,`Follow Up (#${l.tries}, next +${d}d)`+(n?": "+n:""));
+    await saveLeadCloud(l);render();ts(`Scheduled Follow Up +${d}d`);return;
+  }
+  const map={pot:["Potential",3,"Potential"],comm:["Communication",3,"Communication"],old:["Old Story",14,"Old Story"],npot:["Non-Potential",0,"Non-Potential"],rej:["Reject",0,"Reject"+(lostReason?" ("+lostReason+")":"")],dead:["Dead",0,"Dead"]}[k];
+  l.stage=map[0];l.tries=0;l.nextTime="";addNote(l,map[2]+(n?": "+n:""));
+  if(map[1]>0)l.next=addD(map[1]);else{l.next="";if(lostReason)l.lostReason=lostReason}
+  await saveLeadCloud(l);render();
+  if(CLOSED_ST.includes(l.stage))ts(`Marked ${l.stage}: ${l.name}`);
+}
+
+function vWaQueue(){
+  const t=today(),base=L.filter(l=>l.phone&&!CLOSED_ST.includes(l.stage)&&!wask.includes(l.id)&&F(l)&&matchAsn(l));
+  const list=waFilter==="followup"?base.filter(l=>l.stage==="Follow Up"||(l.tries||0)>0).sort(bn):base.filter(l=>l.next&&l.next<=t).sort(bn),l=list[0];
+  const filtBar=`<div class="tb" style="justify-content:center;margin-bottom:12px"><button data-waf="followup" class="${waFilter==="followup"?"p":""}">🟠 Follow Up / Unreached</button><button data-waf="due" class="${waFilter==="due"?"p":""}">📅 All Due Today</button></div>`;
+  if(!l)return filtBar+`<div class="w"><h2>WhatsApp Queue Clear 🎉</h2><p class="mu">No matching leads left in this queue.</p></div>`;
+  const tplIdx=l.stage==="Follow Up"||l.tries>0?Math.min(1,TP.length-1):0;
+  return filtBar+`<div class="cl" style="${stStyle(l.stage)}" data-waq="${l.id}">
+    <div class="mu">${list.length} left in WhatsApp queue</div>
+    <h2 style="font-size:22px">${esc(l.name||"(No name)")} ${badge(l.stage)}</h2>
+    <div style="font-size:22px;font-weight:700">${esc(l.phone)}</div>
+    <div class="nl">${l.notes.slice(-2).reverse().map(fmtNote).join("")||'<span class="mu">No notes yet.</span>'}</div>
+    <label style="margin-top:8px">Choose Template<select id="watpl">${TP.map(([n],i)=>`<option value="${i}"${i===tplIdx?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
+    <div id="waprev" class="wa-card">${esc(fill(TP[tplIdx][1],l))}</div>
+    <div class="qa"><button id="wasend" class="p">💬 Send WhatsApp &amp; Next (+2d)</button><button id="wasend3">💬 Send &amp; +3d</button><button id="waskip">Skip</button><button data-open="${l.id}">Open Lead</button></div>
+  </div>`;
+}
+
+function vPipe(){
+  return`<div class="board">${ST_CFG.map(c=>{
+    const a=L.filter(l=>l.stage===c.name&&F(l)&&matchAsn(l));
+    return`<div class="col" style="--h:${c.h};--s:${c.s}%" data-st="${c.name}"><h3>${c.name} <span>${a.length}</span></h3>${a.map(l=>{const sd=staleDays(l),tgs=(l.tags||[]).map(tagBadge).join("");return`<div class="card" style="--h:${c.h};--s:${c.s}%" draggable="true" data-id="${l.id}"><b>${esc(l.name||"(No name)")}</b>${sd?`<span class="stlb">⏳ ${sd}d</span>`:""}${tgs?`<div style="margin:3px 0">${tgs}</div>`:""}<div class="mu">${esc(l.phone)}${l.city?" · "+esc(l.city):""}</div><div class="mu">${[l.assignee&&"👤 "+l.assignee,l.country,(l.apps||[]).length?"🎓 "+l.apps.length:"",nx(l)||"No date"].filter(Boolean).join(" · ")}</div></div>`}).join("")}</div>`;
+  }).join("")}</div>`;
+}
+
+function vAll(){
+  const a=getFilteredLeads(),cs=uniq(l=>l.country),srcs=uniq(l=>l.source),ins=uniq(l=>l.intake),staff=uniq(l=>l.assignee);
+  const usedTags=[...new Set([...TAGS.map(t=>t[0]),...L.flatMap(l=>l.tags||[])])].sort(),allChecked=a.length&&a.every(l=>sel.has(l.id));
+  const bulkBar=sel.size?`<div class="bulk"><b>${sel.size} selected</b><select id="b_st" style="width:auto"><option value="">Change status...</option>${ST.map(s=>`<option>${s}</option>`).join("")}</select>${isAdmin()?`<input id="b_asn_in" list="staff-dl" placeholder="Assign to..." style="width:130px;padding:4px 8px;font-size:12px"><button id="b_asn" class="sm p">Assign</button>`:""}<button id="b_sn1" class="sm">+1d</button><button id="b_sn3" class="sm">+3d</button><button id="b_sn7" class="sm">+7d</button>${isAdmin()?`<button id="b_del" class="sm d">Delete</button>`:""}<button id="b_clr" class="sm">Clear</button></div>`:"";
+  return stageChips(fs,"data-ast")+`<div class="tb">
+    <select id="fc"><option value="">All countries</option>${cs.map(s=>`<option${s==fc?" selected":""}>${esc(s)}</option>`).join("")}</select>
+    <select id="fsrc"><option value="">All sources</option>${srcs.map(s=>`<option${s==fsrc?" selected":""}>${esc(s)}</option>`).join("")}</select>
+    <select id="fin"><option value="">All intakes</option>${ins.map(s=>`<option${s==fin?" selected":""}>${esc(s)}</option>`).join("")}</select>
+    <select id="ftag"><option value="">All tags</option>${usedTags.map(s=>`<option${s==ftag?" selected":""}>${esc(s)}</option>`).join("")}</select>
+    ${isAdmin()?`<select id="fasn"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}
+    ${(fs||fc||fsrc||fin||ftag||fasn)?`<button id="fclr" class="sm">Reset</button>`:""}
+    <span class="mu">${a.length} shown</span>
+    <div class="hb" style="margin-left:auto">
+      ${a.length?`<button id="expxls" class="sm p">⬇ Excel (${a.length})</button><button id="expcsv" class="sm">⬇ CSV</button>`:""}
+      ${isAdmin()&&L.length?`<button id="delall" class="sm d">🗑 Delete all</button>`:""}
+    </div>
+  </div>${bulkBar}<div class="sc"><table><tr><th><input type="checkbox" id="chkall"${allChecked?" checked":""}><th>Name<th>Status<th>Tags<th>Phone<th>Country<th>Apps<th>Fee<th>Assigned<th>Next</tr>${a.map(l=>{const sd=staleDays(l),fee=l.fee||{};return`<tr data-id="${l.id}"><td><input type="checkbox" class="chk" data-cid="${l.id}"${sel.has(l.id)?" checked":""}><td><b>${esc(l.name||"(No name)")}</b>${sd?`<span class="stlb">⏳ ${sd}d</span>`:""}<td>${badge(l.stage)}<td>${(l.tags||[]).map(tagBadge).join("")||"-"}<td>${esc(l.phone)}<td>${esc(l.country)}<td>${(l.apps||[]).length||"-"}<td>${fee.paid>0?`${esc(fee.status)} (${fee.paid})`:"-"}<td>${esc(l.assignee||"-")}<td>${nx(l)}</tr>`}).join("")}</table></div>`;
+}
+
+function vAppt(){
+  const A=L.filter(l=>l.appt&&F(l)&&matchAsn(l));
+  return`<div class="board">${[0,1,2,3,4,5,6].map(i=>{const d=addDRaw(i),a=A.filter(l=>l.appt.slice(0,10)==d).sort((x,y)=>x.appt<y.appt?-1:1);return`<div class="col" style="--h:${i?215:152};--s:75%"><h3>${i?d:"Today"} <span>${a.length}</span></h3>${a.map(l=>`<div class="card" style="${stStyle(l.stage)}" data-id="${l.id}"><b>${esc(l.appt.slice(11,16))}</b> ${esc(l.name)}<div style="margin:3px 0">${badge(l.stage)}</div><div class="mu">${esc(l.phone)}</div></div>`).join("")}</div>`}).join("")}</div>`;
+}
+
+const cnt=(arr,f)=>{const m={};arr.forEach(l=>{const k=f(l)||"Unknown";m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,9)};
+const bars=(h,p,colorByStage=false)=>{const mx=Math.max(1,...p.map(x=>x[1]));return`<div class="kc"><h3>${h}</h3>${p.length?p.map(([k,v])=>{const m=colorByStage?stMeta(k):{h:174,s:70};return`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><i style="width:${v/mx*100}%;--h:${m.h};--s:${m.s}%"></i><b>${v}</b></div>`}).join(""):'<p class="mu">No data yet</p>'}</div>`};
+function vKpi(){
+  const n=L.length,c=s=>L.filter(l=>l.stage==s).length,pc=(a,b)=>b?Math.round(a/b*100)+"%":"0%",t=today(),w=addDRaw(-6);
+  const sc=(v,l,col)=>`<div class="st" style="--stc:${col}"><b>${v}</b><span>${l}</span></div>`;
+  const wk=[0,1,2,3,4,5].map(i=>{const a=addDRaw(-7*i-6),b=addDRaw(-7*i);return[i?a.slice(5)+" →":"This week",L.filter(l=>l.created>=a&&l.created<=b).length]}).reverse();
+  const rejLeads=L.filter(l=>l.stage==="Reject"||l.stage==="Dead");
+  const totalPaid=L.reduce((s,l)=>s+(+(l.fee&&l.fee.paid)||0),0);
+  const totalApps=L.reduce((s,l)=>s+((l.apps||[]).length),0);
+  return`<div class="tb" style="justify-content:flex-end"><button id="copyrep" class="p">📊 Copy Daily Report</button></div>
+    <div class="sts">
+      ${sc(n,"Total Leads","#2563eb")}
+      ${sc(L.filter(l=>l.created>=w).length,"New (7 Days)","#0891b2")}
+      ${sc(pc(c("Potential"),n),"Potential Rate","#059669")}
+      ${sc(totalApps,"Applications","#7c3aed")}
+      ${sc(totalPaid.toLocaleString(),"Fees Collected","#10b981")}
+      ${sc(pc(c("Reject")+c("Dead"),n),"Reject / Dead","#dc2626")}
+    </div>
+    <div class="kg">
+      ${bars("Leads by Status",ST.map(s=>[s,c(s)]),true)}
+      ${bars("New Leads per Week",wk)}
+      ${bars("By Source",cnt(L,l=>l.source))}
+      ${bars("By Target Country",cnt(L,l=>l.country))}
+      ${isAdmin()?bars("By Assigned Staff",cnt(L,l=>l.assignee||"Unassigned")):""}
+      ${bars("Reject / Dead Reasons",cnt(rejLeads,l=>l.lostReason||"Not specified"))}
+    </div>`;
+}
+
+const issues=l=>{const a=[];if(!/^01\d{9}$/.test(l.phone))a.push("Phone looks wrong");if(!l.name)a.push("No name");if(/college|school|univers|institute|polytechnic|academy|madrasa/i.test(l.city))a.push("City looks like an institution");return a};
+function vFix(){
+  const dups=findDuplicates().filter(p=>F(p.a)||F(p.b)),a=L.filter(l=>F(l)&&issues(l).length);
+  const dupHtml=dups.length?`<h2 class="wn">Potential Duplicates (${dups.length})</h2>`+dups.map(({a:x,b:y,reasons})=>`<div class="dupcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center"><span class="wn" style="font-size:12px;font-weight:600">⚠️ ${reasons.map(esc).join(" · ")}</span>${isAdmin()?`<div class="hb"><button class="sm p" data-mkeep="${x.id}" data-mdrop="${y.id}">⇄ Merge (Keep Left)</button><button class="sm" data-mkeep="${y.id}" data-mdrop="${x.id}">⇄ Merge (Keep Right)</button></div>`:`<span class="mu">Admin can merge</span>`}</div><div class="dupgrid"><div class="dupside" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name||"(No name)")}</b> ${badge(x.stage)}<div class="mu">${[x.phone,x.email,x.city].filter(Boolean).map(esc).join(" · ")}</div></div><div class="dupside" data-id="${y.id}" style="cursor:pointer"><b>${esc(y.name||"(No name)")}</b> ${badge(y.stage)}<div class="mu">${[y.phone,y.email,y.city].filter(Boolean).map(esc).join(" · ")}</div></div></div></div>`).join(""):"";
+  const fixHtml=`<h2>Data Issues (${a.length})</h2>`+(a.length?a.map(l=>`<div class="row" style="${stStyle(l.stage)}" data-id="${l.id}"><div class="rm"><b>${esc(l.name||"(no name)")}</b> <span class="mu">${esc(l.phone)} · ${esc(l.city)}</span></div><div class="rd">${issues(l).map(esc).join(" · ")}</div></div>`).join(""):`<p class="mu">No formatting issues found 🎉</p>`);
+  return dupHtml+fixHtml;
+}
+
+function vAdmin(){
+  if(!isAdmin())return`<div class="w"><h2>Access Denied</h2></div>`;
+  const pend=USERS.filter(u=>!u.approved),act=USERS.filter(u=>u.approved);
+  const urow=u=>`<div class="row" style="--h:${u.approved?152:28};--s:78%;cursor:default">
+    <div class="rm">
+      <b>${esc(u.full_name)}</b> <span class="b" style="--h:${u.role==="admin"?265:215};--s:78%">${u.role==="admin"?"Admin":"Staff"}</span>
+      <span class="b" style="--h:${u.approved?152:0};--s:78%">${u.approved?"Approved":"Pending / Blocked"}</span>
+      <div class="mu">${esc(u.email)} · Joined ${(u.created_at||"").slice(0,10)}</div>
+    </div>
+    <div class="act">
+      ${u.id===ME.id?`<span class="mu">You</span>`:`
+        ${!u.approved?`<button class="sm p" data-uapp="${u.id}">✅ Approve</button>`:`<button class="sm d" data-ublk="${u.id}">🚫 Block</button>`}
+        <button class="sm" data-urole="${u.id}" data-rto="${u.role==="admin"?"staff":"admin"}">Make ${u.role==="admin"?"Staff":"Admin"}</button>
+        <button class="sm d" data-udel="${u.id}">🗑 Delete</button>
+      `}
+    </div>
+  </div>`;
+  return`<div class="tb" style="justify-content:space-between">
+    <span class="mu">Approve new accounts so they can access the CRM. Block sends a user back to the waiting list. Delete removes the account for good.</span>
+    <button id="uref" class="sm">🔄 Refresh Users</button>
+  </div>
+  <h2 class="wn">⏳ Pending Approval (${pend.length})</h2>
+  ${pend.length?pend.map(urow).join(""):'<p class="mu">No pending requests 🎉</p>'}
+  <h2>✅ Approved Users (${act.length})</h2>
+  ${act.map(urow).join("")}`;
+}
+
+const T=[["today","📋 Follow-ups"],["call","📞 Call Mode"],["waq","💬 WA Queue"],["pipe","🗂 Pipeline"],["all","👥 All Leads"],["appt","🗓 Slots"],["kpi","📊 Stats"],["fix","🛠 Fix"],["admin","🛡 Admin"]];
+function render(){
+  const dl=$("#staff-dl");if(dl)dl.innerHTML=uniq(l=>l.assignee).map(s=>`<option value="${esc(s)}">`).join("");
+  renderBanner();checkReminders();
+  const t=today(),due=L.filter(l=>l.next&&l.next<=t&&!CLOSED_ST.includes(l.stage)&&!cold(l)).length;
+  const fx=L.filter(l=>issues(l).length).length+findDuplicates().length;
+  const pendU=isAdmin()?USERS.filter(u=>!u.approved).length:0;
+  const navTabs=T.filter(([k])=>k!=="admin"||isAdmin());
+  $("#nav").innerHTML=navTabs.map(([k,n])=>`<button data-t="${k}" class="${k==tab?"on":""}">${n}${k=="fix"&&fx?` <i>${fx}</i>`:k=="today"&&due?` <i>${due}</i>`:k=="admin"&&pendU?` <i>${pendU}</i>`:""}</button>`).join("");
+  if(tab==="admin"){$("#m").innerHTML=vAdmin();return}
+  $("#m").innerHTML=!L.length?`<div class="w"><h2>Welcome, ${esc(ME.name)} 👋</h2><p class="mu">Paste student messages from Facebook/WhatsApp, import Excel, or add your first lead.</p><div class="hb" style="justify-content:center;margin-top:14px"><button id="paste2" class="p">📋 Quick Paste</button><button id="imp2">📥 Import Excel</button><button id="new2">+ New Lead</button></div></div>`:({today:vToday,call:vCall,waq:vWaQueue,pipe:vPipe,all:vAll,appt:vAppt,kpi:vKpi,fix:vFix})[tab]();
+}
+
+function mh(){
+  const l=cur;if(!l.docs)l.docs=[];if(!l.tags)l.tags=[];if(!l.apps)l.apps=[];if(!l.fee)l.fee={status:"Unpaid",total:0,paid:0};
+  const miss=missingDocs(l),nextNa=naDays((l.tries||0)+1),dueAmt=Math.max(0,(+l.fee.total||0)-(+l.fee.paid||0));
+  const allTagNames=[...new Set([...TAGS.map(t=>t[0]),...l.tags])];
+  const reqMsg=`Assalamu alaikum ${l.name||""}, to proceed with your ${l.country||"study abroad"} application, please send clear photos/PDFs of these remaining documents:\n- `+miss.join("\n- ");
+  $("#md").innerHTML=`<div class="mo">
+    <div class="mt">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2>${isNew?"New Lead":esc(l.name||"(No name)")}</h2>${!isNew?badge(l.stage):""}</div>
+      <div class="hb">${!isNew?`<button id="prnt" class="sm">🖨 Print / PDF</button>`:""}<button id="x">✕</button></div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>🎨 Status &amp; Follow-Up</span></h3>
+      <div class="tgp" style="margin-bottom:10px">${ST_CFG.map(c=>`<button type="button" class="tgb${l.stage===c.name?" on":""}" style="--h:${c.h};--s:${c.s}%" data-setst="${c.name}">${l.stage===c.name?"✓ ":""}${c.name}</button>`).join("")}</div>
+      <div class="g" style="margin:0">
+        <label>Next Follow-Up<input type="date" data-k="next" value="${esc(l.next)}"></label>
+        <label>Callback Time (15m alert)<input type="time" data-k="nextTime" value="${esc(l.nextTime||"")}"></label>
+        <label>Counseling Slot<div style="display:flex;gap:5px;margin-top:4px"><input style="margin-top:0" type="datetime-local" data-k="appt" value="${esc(l.appt)}">${l.appt?`<button id="ics" title="Calendar Invite (.ics)">📅</button>`:""}</div></label>
+        <label id="m_lrw" ${CLOSED_ST.includes(l.stage)?"":"hidden"}>Reason<select data-k="lostReason"><option value="">Select reason...</option>${LOST_REASONS.map(r=>`<option${r==l.lostReason?" selected":""}>${esc(r)}</option>`).join("")}</select></label>
+      </div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>👤 Student Details</span></h3>
+      <div class="g" style="margin:0">${FD_BASIC.map(([k,n])=>`<label>${n}<input data-k="${k}"${k=="assignee"?` list="staff-dl" ${isAdmin()?"":"readonly"} placeholder="Staff / Counselor"`:""} value="${esc(l[k])}"></label>`).join("")}</div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>🎓 Study Abroad Info</span></h3>
+      <div class="g" style="margin:0">${FD_STUDY.map(([k,n])=>`<label>${n}<input data-k="${k}" value="${esc(l[k])}"></label>`).join("")}</div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>🏫 University Applications (${l.apps.length})</span><button type="button" id="addapp" class="sm p">+ Add Application</button></h3>
+      ${l.apps.length?l.apps.map((a,i)=>`<div class="approw">
+        <input data-au="${i}" value="${esc(a.uni)}" placeholder="University / College">
+        <input data-ac="${i}" value="${esc(a.course)}" placeholder="Course / Program">
+        <select data-as="${i}">${APP_STATUS.map(s=>`<option${s==a.status?" selected":""}>${s}</option>`).join("")}</select>
+        <input type="date" data-ad="${i}" value="${esc(a.deadline||"")}" title="Deadline">
+        <button type="button" class="sm d" data-adel="${i}">✕</button>
+      </div>`).join(""):'<p class="mu" style="margin:0">No applications added yet.</p>'}
+    </div>
+
+    <div class="secbox">
+      <h3><span>💰 Fee &amp; Payment Tracker</span><span class="mu">Due: <b>${dueAmt.toLocaleString()}</b></span></h3>
+      <div class="g" style="margin:0">
+        <label>Payment Status<select id="f_st">${FEE_STATUS.map(s=>`<option${s==l.fee.status?" selected":""}>${s}</option>`).join("")}</select></label>
+        <label>Total Fee<input id="f_tot" type="number" min="0" value="${esc(l.fee.total||0)}"></label>
+        <label>Paid Amount<input id="f_paid" type="number" min="0" value="${esc(l.fee.paid||0)}"></label>
+      </div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>🏷 Tags</span></h3>
+      <div class="tgp">${allTagNames.map(tg=>`<button type="button" class="tgb${l.tags.includes(tg)?" on":""}" style="--h:${tagHue(tg)}" data-tg="${esc(tg)}">${l.tags.includes(tg)?"✓ ":""}${esc(tg)}</button>`).join("")}<input id="newtg" placeholder="+ Add tag &amp; Enter" style="width:140px;padding:4px 9px;font-size:12px"></div>
+    </div>
+
+    <div class="secbox">
+      <h3><span>📄 Document Checklist (${l.docs.length}/${DOCS.length})</span>${l.phone&&miss.length?`<a class="sm" style="background:var(--ac);color:var(--act);border-color:var(--ac);font-size:12px;padding:3px 9px;border-radius:7px;text-decoration:none" target="_blank" rel="noopener" href="${wa(l.phone)}?text=${encodeURIComponent(reqMsg)}">💬 Request Missing (${miss.length})</a>`:""}</h3>
+      <div class="docs">${DOCS.map(d=>`<label><input type="checkbox" data-doc="${esc(d)}"${l.docs.includes(d)?" checked":""}>${esc(d)}</label>`).join("")}</div>
+    </div>
+
+    <div class="qa">
+      ${l.phone?`<a href="tel:${esc(l.phone)}">📞 Call</a><a target="_blank" rel="noopener" href="${wa(l.phone)}">WhatsApp</a>`:""}
+      ${l.phone?TP.map(([n,t])=>`<a target="_blank" rel="noopener" href="${wa(l.phone)}?text=${encodeURIComponent(fill(t,l))}">💬 ${esc(n)}</a>`).join(""):""}
+      <button data-na="1">Follow Up +${nextNa}d</button><button data-sn="1">Tomorrow</button><button data-sn="3">+3d</button><button data-sn="7">+7d</button>
+    </div>
+
+    <div class="secbox">
+      <h3><span>📝 Audit Log &amp; Notes</span></h3>
+      <textarea id="nt" rows="2" placeholder="What did the student say?"></textarea>
+      <button id="an" class="sm" style="margin-top:6px">+ Add Note</button>
+      <div class="nl">${l.notes.slice().reverse().map(fmtNote).join("")||'<span class="mu">No notes yet.</span>'}</div>
+    </div>
+
+    <div class="ft">${isNew||!isAdmin()?"<span></span>":'<button id="del" class="d">🗑 Delete Lead</button>'}<button id="sv" class="p">💾 Save to Cloud</button></div>
+  </div>`;
+
+  const ntg=$("#newtg");
+  if(ntg)ntg.onkeydown=async e=>{
+    if(e.key==="Enter"){e.preventDefault();const v=ntg.value.trim();if(!v)return;rd();if(!TAGS.some(x=>x[0].toLowerCase()===v.toLowerCase())){TAGS.push([v,tagHue(v)]);saveSettingCloud("tags",TAGS)}if(!cur.tags.includes(v))cur.tags.push(v);if(!isNew)await saveLeadCloud(cur);mh()}
+  };
+}
+
+function rd(){
+  document.querySelectorAll("#md [data-k]").forEach(i=>cur[i.dataset.k]=i.value.trim());
+  cur.phone=ph(cur.phone);
+  cur.docs=[...document.querySelectorAll("#md [data-doc]:checked")].map(c=>c.dataset.doc);
+  const unis=[...document.querySelectorAll("#md [data-au]")];
+  if(unis.length){
+    cur.apps=unis.map((_,i)=>({
+      uni:document.querySelector(`#md [data-au="${i}"]`).value.trim(),
+      course:document.querySelector(`#md [data-ac="${i}"]`).value.trim(),
+      status:document.querySelector(`#md [data-as="${i}"]`).value,
+      deadline:document.querySelector(`#md [data-ad="${i}"]`).value
+    }));
+  }
+  if($("#f_st")){
+    cur.fee={status:$("#f_st").value,total:+$("#f_tot").value||0,paid:+$("#f_paid").value||0};
+  }
+}
+function open(id){isNew=!id;cur=id?gl(id):mk({});mh();$("#md").hidden=false}
+const shut=()=>{$("#md").hidden=true;cur=null;render()};
+
+function openTplModal(){
+  cur=null;$("#menu").hidden=true;
+  $("#md").innerHTML=`<div class="mo"><div class="mt"><h2>💬 WhatsApp Templates</h2><button id="x">✕</button></div><p class="mu" style="margin:0 0 8px">Variables: <b>{name}</b>, <b>{time}</b>, <b>{country}</b>, <b>{intake}</b>, <b>{missing_docs}</b></p><div style="max-height:55vh;overflow:auto">${TP.map(([n,t],i)=>`<div class="trow"><div style="display:flex;gap:6px;margin-bottom:6px"><input data-tn="${i}" value="${esc(n)}" ${isAdmin()?"":"readonly"}><button class="d sm" data-tdel="${i}" ${isAdmin()?"":"hidden"}>✕</button></div><textarea rows="2" data-ti="${i}" ${isAdmin()?"":"readonly"}>${esc(t)}</textarea></div>`).join("")}</div><div class="ft">${isAdmin()?'<button id="tadd">+ Add Template</button><button id="tsv" class="p">Save Templates</button>':'<span class="mu">Only Admin can edit shared templates</span><button id="x2">Close</button>'}</div></div>`;
+  $("#md").hidden=false;if($("#x2"))$("#x2").onclick=shut;
+}
+
+function openSyncModal(){
+  cur=null;$("#menu").hidden=true;
+  $("#md").innerHTML=`<div class="mo">
+    <div class="mt"><h2>⇄ Sync &amp; Settings</h2><button id="x">✕</button></div>
+    <div class="secbox"><h3><span>👤 Account</span></h3><p class="mu" style="margin:0">Signed in as <b>${esc(ME.name)}</b> (${esc(ME.email)}) · Role: <b>${isAdmin()?"Admin":"Staff"}</b></p></div>
+    <div class="secbox"><h3><span>📅 Weekly Off-Day (Auto-Skip)</span></h3><select id="offsel" style="width:auto"><option value="-1"${offDay===-1?" selected":""}>None</option>${DAYS.map((d,i)=>`<option value="${i}"${offDay===i?" selected":""}>${d}</option>`).join("")}</select></div>
+    <div class="secbox"><h3><span>JSON Export / Import</span></h3><div class="qa" style="margin-bottom:0"><button id="jexp" class="p">⬇ Export JSON</button><button id="jimp">⬆ Restore / Merge JSON</button></div></div>
+    ${isAdmin()&&L.length?`<div class="secbox" style="border-color:color-mix(in srgb,var(--rd) 40%,transparent)"><h3 style="color:var(--rd)">Danger Zone (Admin Only)</h3><button id="jdelall" class="d">🗑 Delete All Leads (${L.length})</button></div>`:""}
+  </div>`;
+  $("#md").hidden=false;
+  $("#offsel").onchange=async e=>{offDay=+e.target.value;localStorage.setItem(OFFKEY,String(offDay));await saveSettingCloud("offday",offDay);ts(offDay>=0?`Auto-skipping ${DAYS[offDay]}`:"Off-day disabled")};
+}
+
+// Event Listeners
+$("#nav").onclick=e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;if(tab=="call")sk=[];if(tab=="waq")wask=[];sel.clear();render()}};
+$("#q").oninput=e=>{q=e.target.value.toLowerCase().trim();render()};
+$("#paste").onclick=openPasteModal;
+$("#new").onclick=()=>open();
+$("#imp").onclick=()=>{$("#menu").hidden=true;$("#fi").click()};
+$("#tp").onclick=openTplModal;
+$("#sync").onclick=openSyncModal;
+$("#bk").onclick=()=>{$("#menu").hidden=true;exportLeads(L,"xlsx","leads-backup",true)};
+
+$("#fi").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await imp(XLSX.read(await f.arrayBuffer(),{type:"array"}))}catch(x){ts("Could not read file")}};
+$("#fjson").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const data=JSON.parse(await f.text()),inc=Array.isArray(data)?data:(data.leads||[]);if(!Array.isArray(inc))throw 0;
+    let added=0,updated=0,toSave=[];
+    inc.forEach(nl=>{
+      nl.stage=normStage(nl.stage);if(!isAdmin())nl.assignee=ME.name;
+      const ex=(nl.phone&&L.find(x=>x.phone===nl.phone))||L.find(x=>x.id===nl.id);
+      if(ex){Object.assign(ex,nl);toSave.push(ex);updated++}else{const m=mk(nl);L.push(m);toSave.push(m);added++}
+    });
+    await saveManyCloud(toSave);shut();ts(`Synced: ${added} added, ${updated} updated`);
+  }catch(err){ts("Invalid JSON file")}
+};
+
+$("#m").onclick=async e=>{
+  const t=e.target;
+  if(t.id=="uref"){await loadUsers();render();return ts("User list refreshed")}
+  if(t.dataset.uapp)return updateUserProfile(t.dataset.uapp,{approved:true},"User approved!");
+  if(t.dataset.ublk)return updateUserProfile(t.dataset.ublk,{approved:false},"User blocked");
+  if(t.dataset.udel){
+    if(t.dataset.c)return deleteUser(t.dataset.udel);
+    t.dataset.c=1;t.textContent="Tap again to confirm";return;
+  }
+  if(t.dataset.urole)return updateUserProfile(t.dataset.urole,{role:t.dataset.rto},"Role updated to "+t.dataset.rto);
+  if(t.id=="paste2")return openPasteModal();
+  if(t.id=="imp2")return $("#fi").click();
+  if(t.id=="new2")return open();
+  if(t.id=="copyrep")return copyDailyReport();
+  if(t.id=="ovtoday")return moveOverdueToday();
+  if(t.id=="ovspread")return spreadOverdue();
+  const ftb=t.closest("[data-ftst]");if(ftb){ftStage=ftb.dataset.ftst;return render()}
+  const ast=t.closest("[data-ast]");if(ast){fs=ast.dataset.ast;return render()}
+  if(t.dataset.waf){waFilter=t.dataset.waf;wask=[];return render()}
+  if(t.id=="wasend"||t.id=="wasend3"){
+    const box=$("#m [data-waq]");if(!box)return;
+    const l=gl(box.dataset.waq),days=t.id==="wasend3"?3:2,idx=+($("#watpl").value||0),tpl=TP[idx]||TP[0];
+    window.open(wa(l.phone)+"?text="+encodeURIComponent(fill(tpl[1],l)),"_blank","noopener");
+    addNote(l,`WhatsApp sent (${tpl[0]}). Next +${days}d`);l.next=addD(days);l.nextTime="";wask.push(l.id);
+    await saveLeadCloud(l);return render();
+  }
+  if(t.id=="waskip"){const box=$("#m [data-waq]");if(box){wask.push(box.dataset.waq);return render()}}
+  if(t.id=="fclr"){fs=fc=fsrc=fin=ftag=fasn="";return render()}
+  if(t.id=="expxls")return exportLeads(getFilteredLeads(),"xlsx","leads-filtered",false);
+  if(t.id=="expcsv")return exportLeads(getFilteredLeads(),"csv","leads-filtered",false);
+  const mkBtn=t.closest("[data-mkeep]");if(mkBtn)return mergeLeads(mkBtn.dataset.mkeep,mkBtn.dataset.mdrop);
+  if(t.id=="chkall"){document.querySelectorAll(".chk").forEach(c=>{if(t.checked)sel.add(c.dataset.cid);else sel.delete(c.dataset.cid)});return render()}
+  if(t.classList.contains("chk")){if(t.checked)sel.add(t.dataset.cid);else sel.delete(t.dataset.cid);return render()}
+  if(t.id=="delall"&&isAdmin()){
+    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();await deleteLeadCloud(ids);render();return ts("Deleted all "+ids.length+" leads")}
+    t.dataset.c=1;t.textContent="Tap again to delete ALL ("+L.length+")";return;
+  }
+  if(t.id=="b_asn"&&isAdmin()){
+    const v=($("#b_asn_in")?$("#b_asn_in").value:"").trim(),changed=[];
+    L.forEach(l=>{if(sel.has(l.id)){l.assignee=v;addNote(l,"Assigned to: "+(v||"Unassigned"));changed.push(l)}});
+    sel.clear();await saveManyCloud(changed);render();return ts("Assigned selected leads");
+  }
+  if(t.id=="b_clr"){sel.clear();return render()}
+  if(t.id=="b_del"&&isAdmin()){const ids=[...sel];L=L.filter(l=>!sel.has(l.id));sel.clear();await deleteLeadCloud(ids);render();return ts(ids.length+" leads deleted")}
+  if(t.id=="b_sn1"||t.id=="b_sn3"||t.id=="b_sn7"){const d=+t.id.slice(4),changed=[];L.forEach(l=>{if(sel.has(l.id)){l.next=addD(d);changed.push(l)}});sel.clear();await saveManyCloud(changed);render();return ts("Follow-up updated +"+d+"d")}
+  if(t.closest("a")||t.closest("select")||t.closest("input"))return;
+  const lr=t.closest("[data-lr]");if(lr)return out("rej",lr.dataset.lr);
+  const o=t.closest("[data-o]");if(o)return out(o.dataset.o);
+  const qn=t.closest("[data-qn]");if(qn){$("#cn").value=qn.dataset.qn;return}
+  const op=t.closest("[data-open]");if(op)return open(op.dataset.open);
+  const r=t.closest("[data-id]"),b=t.closest("[data-sn]");
+  if(b&&r){const l=gl(r.dataset.id);l.next=addD(+b.dataset.sn);l.nextTime="";addNote(l,"Follow-up done. Next: "+l.next);await saveLeadCloud(l);return render()}
+  if(r)open(r.dataset.id);
+};
+
+$("#m").onchange=async e=>{
+  const id=e.target.id;
+  if(id=="watpl"){const box=$("#m [data-waq]");if(!box)return;const l=gl(box.dataset.waq),tpl=TP[+e.target.value]||TP[0];$("#waprev").textContent=fill(tpl[1],l)}
+  else if(id=="fc"){fc=e.target.value;render()}
+  else if(id=="fsrc"){fsrc=e.target.value;render()}
+  else if(id=="fin"){fin=e.target.value;render()}
+  else if(id=="ftag"){ftag=e.target.value;render()}
+  else if(id=="fasn"){fasn=e.target.value;render()}
+  else if(id=="b_st"&&e.target.value){
+    const st=e.target.value,changed=[];
+    L.forEach(l=>{if(sel.has(l.id)){l.stage=st;addNote(l,"Bulk status → "+st);changed.push(l)}});
+    sel.clear();await saveManyCloud(changed);render();ts("Updated status to "+st);
+  }
+};
+
+$("#m").ondragstart=e=>{const c=e.target.closest(".card");if(c)e.dataTransfer.setData("text/plain",c.dataset.id)};
+$("#m").ondragover=e=>{if(e.target.closest(".col"))e.preventDefault()};
+$("#m").ondrop=async e=>{const c=e.target.closest(".col");if(!c)return;e.preventDefault();const l=gl(e.dataTransfer.getData("text/plain"));if(l&&l.stage!=c.dataset.st){addNote(l,"Status: "+l.stage+" → "+c.dataset.st);l.stage=c.dataset.st;if(CLOSED_ST.includes(l.stage))l.next="";await saveLeadCloud(l);render()}};
+
+$("#md").onclick=async e=>{
+  const t=e.target;
+  if(t.id=="md"||t.id=="x")return shut();
+  if(t.id=="prnt"){rd();if(!isNew)await saveLeadCloud(cur);return printLead(cur)}
+  if(t.id=="addapp"){rd();cur.apps.push({uni:"",course:"",status:"Submitted",deadline:""});return mh()}
+  if(t.dataset.adel!==undefined){rd();cur.apps.splice(+t.dataset.adel,1);return mh()}
+  if(t.dataset.setst){
+    rd();const oldS=cur.stage;cur.stage=t.dataset.setst;
+    if(oldS!==cur.stage)addNote(cur,`Status: ${oldS} → ${cur.stage}`);
+    if(CLOSED_ST.includes(cur.stage))cur.next="";else if(!cur.next)cur.next=today();
+    if(!isNew)await saveLeadCloud(cur);return mh();
+  }
+  if(t.dataset.tg!==undefined){rd();const tg=t.dataset.tg;if(!cur.tags)cur.tags=[];cur.tags=cur.tags.includes(tg)?cur.tags.filter(x=>x!==tg):[...cur.tags,tg];if(!isNew)await saveLeadCloud(cur);return mh()}
+  if(t.id=="jexp"){const bl=new Blob([JSON.stringify({exported:today(),leads:L,templates:TP,tags:TAGS},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="lead-crm-sync-"+today()+".json";a.click();return shut()}
+  if(t.id=="jimp")return $("#fjson").click();
+  if(t.id=="jdelall"&&isAdmin()){
+    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();await deleteLeadCloud(ids);shut();return ts("Deleted all "+ids.length+" leads")}
+    t.dataset.c=1;t.textContent="Tap again to confirm delete ALL ("+L.length+")";return;
+  }
+  if(t.id=="tadd"){const n=[...document.querySelectorAll("#md [data-tn]")].map(i=>i.value),b=[...document.querySelectorAll("#md [data-ti]")].map(i=>i.value);TP=n.map((x,i)=>[x,b[i]]);TP.push(["New template","Assalamu alaikum {name}, "]);return openTplModal()}
+  if(t.dataset.tdel!==undefined){const idx=+t.dataset.tdel,n=[...document.querySelectorAll("#md [data-tn]")].map(i=>i.value),b=[...document.querySelectorAll("#md [data-ti]")].map(i=>i.value);TP=n.map((x,i)=>[x,b[i]]).filter((_,i)=>i!==idx);return openTplModal()}
+  if(t.id=="tsv"){const n=[...document.querySelectorAll("#md [data-tn]")].map(i=>i.value.trim()),b=[...document.querySelectorAll("#md [data-ti]")].map(i=>i.value);TP=n.map((x,i)=>[x||"Template",b[i]]).filter(([_,v])=>v.trim());if(!TP.length)TP=TD;await saveSettingCloud("templates",TP);ts("Templates saved");return shut()}
+  if(t.id=="ics"){rd();return dlICS(cur)}
+  if(t.id=="sv"){
+    rd();if(!cur.name&&!cur.phone)return ts("Enter a name or phone");
+    if(isNew&&cur.phone){const d=L.find(x=>x.phone===cur.phone);if(d)return ts("Duplicate: "+d.name+" already has this number")}
+    if(isNew){addNote(cur,"Lead created");L.unshift(cur)}
+    await saveLeadCloud(cur);ts("Saved to cloud");return shut();
+  }
+  if(t.id=="del"&&isAdmin()){
+    if(t.dataset.c){const id=cur.id,nm=cur.name||cur.phone;L=L.filter(x=>x!==cur);await deleteLeadCloud([id]);shut();return ts("Deleted "+nm)}
+    t.dataset.c=1;t.textContent="Tap again to delete";return;
+  }
+  if(t.id=="an"){const v=$("#nt").value.trim();if(!v)return;rd();addNote(cur,v);if(!isNew)await saveLeadCloud(cur);return mh()}
+  if(t.dataset.na){rd();cur.tries=(cur.tries||0)+1;const d=naDays(cur.tries);cur.stage="Follow Up";cur.next=addD(d);cur.nextTime="";addNote(cur,`Follow Up (#${cur.tries}, next +${d}d)`);if(!isNew)await saveLeadCloud(cur);return mh()}
+  if(t.dataset.sn){rd();cur.next=addD(+t.dataset.sn);cur.nextTime="";return mh()}
+};
+
+$("#md").onchange=async e=>{if(e.target.dataset.doc){rd();if(!isNew)await saveLeadCloud(cur);mh()}};
+
+document.onkeydown=e=>{
+  if(tab!="call"||!$("#md").hidden)return;
+  if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName))return;
+  if(e.key=="1")out("pot");else if(e.key=="2")out("comm");else if(e.key=="3")out("fu");else if(e.key=="4")out("npot");else if(e.key=="5")out("rej");else if(e.code=="Space"){e.preventDefault();out("sk")}
+};
+
+initSession();
+</script></body></html>
