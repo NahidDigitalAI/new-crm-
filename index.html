@@ -212,7 +212,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
     </div>
     <form id="auth-form">
       <label id="af-name-w" style="margin-bottom:10px" hidden>Full Name (used for Assigned To &amp; Audit Log)<input id="af-name" placeholder="e.g. Nahid Hasan"></label>
-      <label style="margin-bottom:10px"><span id="af-email-lbl">Username or Email</span><input id="af-email" type="text" required placeholder="Username or email"></label>
+      <label style="margin-bottom:10px"><span id="af-email-lbl">Email</span><input id="af-email" type="email" required placeholder="you@example.com"></label>
       <label style="margin-bottom:14px">Password<input id="af-pass" type="password" required minlength="6" placeholder="Minimum 6 characters"></label>
       <button id="af-sub" type="submit" class="p" style="width:100%;justify-content:center;padding:9px">Sign In</button>
     </form>
@@ -286,8 +286,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
 // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
 // (Google Sheet -> Extensions -> Apps Script -> Deploy -> Web App)
 // ============================================================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyjpr2BjEn0J6gYAXXyEavM3V32xYQCQU0oMdSqr3ZnZP8NdwS2QjX9FxamFjKRYpJ3YQ/exec";
-const ADMIN_USER = "darknil";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxpCGWbKGtIYVtWyp8g_2klbSXW7kZYsVwQCxAZcE8VuJ8CwCil0pR2TDmkCCq27Yu_aQ/exec";
+const ADMIN_USER = "nahiddigitalai@gmail.com";
 const ADMIN_PASS = "415680";
 // ============================================================
 
@@ -341,7 +341,7 @@ const TD=[
 let TP=TD, TAGS=DEFAULT_TAGS.slice(), offDay=5;
 try{const v=localStorage.getItem(OFFKEY);if(v!==null)offDay=+v}catch(e){}
 
-let ME={id:"",email:"",name:"User",role:"staff",approved:false},USERS=[];
+let ME={id:"",email:"",name:"User",role:"staff",approved:false},USERS=[],SHEETS_INFO=null;
 const isAdmin=()=>ME.role==="admin";
 const isMod=()=>ME.role==="moderator";
 const canManage=()=>ME.role==="admin"||ME.role==="moderator";
@@ -449,6 +449,7 @@ async function loadCloudData(silent=false){
     if(Array.isArray(sets.tags)&&sets.tags.length)TAGS=sets.tags;
     if(typeof sets.offday==="number")offDay=sets.offday;
     if(isAdmin()&&Array.isArray(res.users))USERS=res.users;
+    if(isAdmin()&&res.sheets)SHEETS_INFO=res.sheets;
     render();
   }finally{
     syncBusy=false;
@@ -507,8 +508,8 @@ async function saveSettingCloud(key,value){
 let authMode="in";
 $("#at-in").onclick=()=>{
   authMode="in";$("#at-in").className="on";$("#at-up").className="";
-  $("#af-name-w").hidden=true;$("#af-email-lbl").textContent="Username or Email";
-  $("#af-email").type="text";$("#af-email").placeholder="Username or email";
+  $("#af-name-w").hidden=true;$("#af-email-lbl").textContent="Email";
+  $("#af-email").type="email";$("#af-email").placeholder="you@example.com";
   $("#af-sub").textContent="Sign In";$("#af-msg").textContent="";
 };
 $("#at-up").onclick=()=>{
@@ -638,7 +639,7 @@ async function doLogout(){
   $("#menu").hidden=true;
   localStorage.removeItem(TOK_KEY);
   localStorage.removeItem(ADMIN_LOCAL_KEY);
-  ME.id="";L=[];USERS=[];lastDataSig="";setSyncSt("");$("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
+  ME.id="";L=[];USERS=[];SHEETS_INFO=null;lastDataSig="";setSyncSt("");$("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
 }
 // Pending users: auto-check approval every 20s so they unlock immediately
 setInterval(async()=>{
@@ -1141,13 +1142,25 @@ function vAdmin(){
       `}
     </div>
   </div>`;
+  const sh=SHEETS_INFO||{};
   return`<div class="secbox" style="margin-top:4px;border-left:4px solid var(--ac)">
-    <h3><span>🔗 Google Sheet Web App URL (Admin Only)</span><span class="mu">${getGasUrl()?"✅ Connected":"⚠️ Not connected"}</span></h3>
+    <h3><span>📊 Separate Leads Google Sheet (Admin Only)</span><span class="mu">${sh.separated?"✅ Separate Sheet ("+esc(sh.leads_name||"Leads")+")":"⚠️ Using Admin Sheet"}</span></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="adm-lsh" value="${esc(sh.separated?sh.leads_url:"")}" placeholder="Paste your separate Leads Google Sheet URL or Sheet ID" style="flex:1 1 280px">
+      <button id="adm-lsh-sv" class="p">💾 Connect Leads Sheet</button>
+    </div>
+    <div class="qa" style="margin:8px 0 0">
+      ${sh.admin_url?`<a class="sm" target="_blank" rel="noopener" href="${esc(sh.admin_url)}">🛡 Open Admin Sheet ↗</a>`:""}
+      ${sh.leads_url?`<a class="sm" target="_blank" rel="noopener" href="${esc(sh.leads_url)}">📋 Open Leads Sheet ↗</a>`:""}
+    </div>
+    <p class="mu" style="margin:6px 0 0;font-size:12px"><b>Admin Sheet</b> stores Users &amp; Settings privately. <b>Leads Sheet</b> stores only Leads.</p>
+  </div>
+  <div class="secbox" style="border-left:4px solid #6366f1">
+    <h3><span>🔗 Apps Script Web App URL (Admin Only)</span><span class="mu">${getGasUrl()?"✅ Connected":"⚠️ Not connected"}</span></h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <input id="adm-gas" value="${esc(getGasUrl())}" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 280px">
       <button id="adm-gas-sv" class="p">💾 Save &amp; Sync</button>
     </div>
-    <p class="mu" style="margin:6px 0 0;font-size:12px">Only visible to Admin. Paste your Google Apps Script Web App URL here to sync leads &amp; users.</p>
   </div>
   <div class="tb" style="justify-content:space-between">
     <span class="mu"><b>Roles:</b> Admin (full control) · Moderator (all leads + assign) · Staff (assigned leads only)</span>
@@ -1334,6 +1347,14 @@ $("#m").onclick=async e=>{
   if(t.id=="uref"){await loadUsers();render();return ts("User list refreshed")}
   if(t.dataset.uapp)return updateUserProfile(t.dataset.uapp,{approved:true},"User approved!");
   if(t.dataset.ublk)return updateUserProfile(t.dataset.ublk,{approved:false},"User blocked");
+  if(t.id=="adm-lsh-sv"&&isAdmin()){
+    const v=($("#adm-lsh")?$("#adm-lsh").value:"").trim();
+    ts("Connecting Leads Sheet...");
+    const res=await gsCall("set_leads_sheet",{url:v});
+    if(!res.ok)return ts("Error: "+(res.error||"Failed"));
+    ts(res.separated?"Connected separate Leads Sheet: "+(res.leads_sheet_name||""):"Switched back to Admin Sheet");
+    lastDataSig="";await loadCloudData();return;
+  }
   if(t.id=="adm-gas-sv"&&isAdmin()){
     const v=($("#adm-gas")?$("#adm-gas").value:"").trim();
     if(!v.startsWith("http"))return ts("Enter a valid Google Apps Script URL");
