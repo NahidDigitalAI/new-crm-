@@ -417,7 +417,7 @@ function nowShort(){return new Date().toLocaleTimeString([],{hour:"2-digit",minu
 async function loadCloudData(silent=false){
   if(syncBusy)return;
   if(silent){
-    if(document.hidden||$("#app").hidden||!$("#md").hidden||!ME.approved||!getGasUrl()||!localStorage.getItem(TOK_KEY))return;
+    if(syncQueue.length||queueRunning||document.hidden||$("#app").hidden||!$("#md").hidden||!ME.approved||!getGasUrl()||!localStorage.getItem(TOK_KEY))return;
     const ae=document.activeElement;
     if(ae&&$("#m").contains(ae)&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName))return;
   }
@@ -456,23 +456,60 @@ async function loadCloudData(silent=false){
   }
 }
 
-async function saveLeadCloud(l){
-  if(!canManage()&&!l.assignee)l.assignee=ME.name;
-  const res=await gsCall("upsert_leads",{leads:[l]});
-  if(!res.ok)ts("Save failed: "+(res.error||""));
+const syncQueue=[];
+let queueRunning=false;
+
+function updateQueueStatus(){
+  const n=syncQueue.length+(queueRunning?1:0);
+  if(n>0)setSyncSt("🟡 Syncing ("+n+")...");
+  else setSyncSt("🟢 Live · "+nowShort());
 }
 
-async function saveManyCloud(arr){
+function enqueueSync(fn,errLabel){
+  syncQueue.push({fn,errLabel});
+  updateQueueStatus();
+  flushSyncQueue();
+}
+
+async function flushSyncQueue(){
+  if(queueRunning)return;
+  queueRunning=true;
+  updateQueueStatus();
+  try{
+    while(syncQueue.length){
+      const job=syncQueue.shift();
+      updateQueueStatus();
+      const res=await job.fn();
+      if(res&&!res.ok)ts(job.errLabel+": "+(res.error||"Failed"));
+    }
+    lastDataSig="";
+  }finally{
+    queueRunning=false;
+    updateQueueStatus();
+  }
+}
+
+window.addEventListener("beforeunload",e=>{
+  if(syncQueue.length||queueRunning){e.preventDefault();e.returnValue=""}
+});
+
+function saveLeadCloud(l){
+  if(!canManage()&&!l.assignee)l.assignee=ME.name;
+  const snap=JSON.parse(JSON.stringify(l));
+  enqueueSync(()=>gsCall("upsert_leads",{leads:[snap]}),"Save failed");
+}
+
+function saveManyCloud(arr){
   if(!arr.length)return;
   arr.forEach(l=>{if(!canManage()&&!l.assignee)l.assignee=ME.name});
-  const res=await gsCall("upsert_leads",{leads:arr});
-  if(!res.ok)ts("Bulk save failed: "+(res.error||""));
+  const snap=JSON.parse(JSON.stringify(arr));
+  enqueueSync(()=>gsCall("upsert_leads",{leads:snap}),"Bulk save failed");
 }
 
-async function deleteLeadCloud(ids){
+function deleteLeadCloud(ids){
   if(!ids.length)return;
-  const res=await gsCall("delete_leads",{ids});
-  if(!res.ok)ts("Delete failed: "+(res.error||""));
+  const snap=[...ids];
+  enqueueSync(()=>gsCall("delete_leads",{ids:snap}),"Delete failed");
 }
 
 async function loadUsers(){
@@ -736,8 +773,8 @@ async function mergeLeads(keepId,dropId){
   keep.tags=[...new Set([...(keep.tags||[]),...(drop.tags||[])])];
   keep.apps=[...(keep.apps||[]),...(drop.apps||[])];
   L=L.filter(x=>x.id!==dropId);
-  await saveLeadCloud(keep);await deleteLeadCloud([dropId]);
   render();ts("Merged into "+(keep.name||keep.phone));
+  saveLeadCloud(keep);deleteLeadCloud([dropId]);
 }
 
 const matchAsn=l=>!fasn||(fasn==="__none__"?!(l.assignee||"").trim():(l.assignee||"")==fasn);
@@ -1115,7 +1152,7 @@ function vKpi(){
 const issues=l=>{const a=[];if(!/^01\d{9}$/.test(l.phone))a.push("Phone looks wrong");if(!l.name)a.push("No name");if(/college|school|univers|institute|polytechnic|academy|madrasa/i.test(l.city))a.push("City looks like an institution");return a};
 function vFix(){
   const dups=findDuplicates().filter(p=>F(p.a)||F(p.b)),a=L.filter(l=>F(l)&&issues(l).length);
-  const dupHtml=dups.length?`<h2 class="wn">Potential Duplicates (${dups.length})</h2>`+dups.map(({a:x,b:y,reasons})=>`<div class="dupcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center"><span class="wn" style="font-size:12px;font-weight:600">⚠️ ${reasons.map(esc).join(" · ")}</span>${isAdmin()?`<div class="hb"><button class="sm p" data-mkeep="${x.id}" data-mdrop="${y.id}">⇄ Merge (Keep Left)</button><button class="sm" data-mkeep="${y.id}" data-mdrop="${x.id}">⇄ Merge (Keep Right)</button></div>`:`<span class="mu">Admin can merge</span>`}</div><div class="dupgrid"><div class="dupside" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name||"(No name)")}</b> ${badge(x.stage)}<div class="mu">${[x.phone,x.email,x.city].filter(Boolean).map(esc).join(" · ")}</div></div><div class="dupside" data-id="${y.id}" style="cursor:pointer"><b>${esc(y.name||"(No name)")}</b> ${badge(y.stage)}<div class="mu">${[y.phone,y.email,y.city].filter(Boolean).map(esc).join(" · ")}</div></div></div></div>`).join(""):"";
+  const dupHtml=dups.length?`<h2 class="wn"><span>Potential Duplicates (${dups.length})</span>${isAdmin()?`<button id="mergeall" class="sm p">⚡ Merge All (${dups.length})</button>`:""}</h2>`+dups.map(({a:x,b:y,reasons})=>`<div class="dupcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center"><span class="wn" style="font-size:12px;font-weight:600">⚠️ ${reasons.map(esc).join(" · ")}</span>${isAdmin()?`<div class="hb"><button class="sm p" data-mkeep="${x.id}" data-mdrop="${y.id}">⇄ Merge (Keep Left)</button><button class="sm" data-mkeep="${y.id}" data-mdrop="${x.id}">⇄ Merge (Keep Right)</button></div>`:`<span class="mu">Admin can merge</span>`}</div><div class="dupgrid"><div class="dupside" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name||"(No name)")}</b> ${badge(x.stage)}<div class="mu">${[x.phone,x.email,x.city].filter(Boolean).map(esc).join(" · ")}</div></div><div class="dupside" data-id="${y.id}" style="cursor:pointer"><b>${esc(y.name||"(No name)")}</b> ${badge(y.stage)}<div class="mu">${[y.phone,y.email,y.city].filter(Boolean).map(esc).join(" · ")}</div></div></div></div>`).join(""):"";
   const fixHtml=`<h2>Data Issues (${a.length})</h2>`+(a.length?a.map(l=>`<div class="row" style="${stStyle(l.stage)}" data-id="${l.id}"><div class="rm"><b>${esc(l.name||"(no name)")}</b> <span class="mu">${esc(l.phone)} · ${esc(l.city)}</span></div><div class="rd">${issues(l).map(esc).join(" · ")}</div></div>`).join(""):`<p class="mu">No formatting issues found 🎉</p>`);
   return dupHtml+fixHtml;
 }
@@ -1386,11 +1423,32 @@ $("#m").onclick=async e=>{
   if(t.id=="fclr"){fs=fc=fsrc=fin=ftag=fasn="";return render()}
   if(t.id=="expxls")return exportLeads(getFilteredLeads(),"xlsx","leads-filtered",false);
   if(t.id=="expcsv")return exportLeads(getFilteredLeads(),"csv","leads-filtered",false);
+  if(t.id=="mergeall"&&isAdmin()){
+    const pairs=findDuplicates(),kept=new Map(),dropped=new Set();
+    let count=0;
+    pairs.forEach(({a,b})=>{
+      if(dropped.has(a.id)||dropped.has(b.id))return;
+      const keep=gl(a.id),drop=gl(b.id);if(!keep||!drop||keep===drop)return;
+      ["name","phone","email","city","edu","inst","ielts","country","intake","budget","source","campaign","assignee","appt","lostReason","nextTime"].forEach(k=>{if(!keep[k]&&drop[k])keep[k]=drop[k]});
+      addNote(keep,`Merged duplicate (${drop.name||drop.phone})`);
+      (drop.notes||[]).forEach(n=>{if(!keep.notes.some(x=>x.d===n.d&&x.t===n.t))keep.notes.push(n)});
+      keep.notes.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+      keep.docs=[...new Set([...(keep.docs||[]),...(drop.docs||[])])];
+      keep.tags=[...new Set([...(keep.tags||[]),...(drop.tags||[])])];
+      keep.apps=[...(keep.apps||[]),...(drop.apps||[])];
+      kept.set(keep.id,keep);dropped.add(drop.id);count++;
+    });
+    if(!count)return;
+    L=L.filter(x=>!dropped.has(x.id));
+    render();ts("Merged "+count+" duplicates — syncing in background");
+    saveManyCloud([...kept.values()]);deleteLeadCloud([...dropped]);
+    return;
+  }
   const mkBtn=t.closest("[data-mkeep]");if(mkBtn)return mergeLeads(mkBtn.dataset.mkeep,mkBtn.dataset.mdrop);
   if(t.id=="chkall"){document.querySelectorAll(".chk").forEach(c=>{if(t.checked)sel.add(c.dataset.cid);else sel.delete(c.dataset.cid)});return render()}
   if(t.classList.contains("chk")){if(t.checked)sel.add(t.dataset.cid);else sel.delete(t.dataset.cid);return render()}
   if(t.id=="delall"&&isAdmin()){
-    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();await deleteLeadCloud(ids);render();return ts("Deleted all "+ids.length+" leads")}
+    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();render();deleteLeadCloud(ids);return ts("Deleted all "+ids.length+" leads")}
     t.dataset.c=1;t.textContent="Tap again to delete ALL ("+L.length+")";return;
   }
   if(t.id=="b_asn"&&canManage()){
@@ -1399,7 +1457,7 @@ $("#m").onclick=async e=>{
     sel.clear();await saveManyCloud(changed);render();return ts("Assigned selected leads");
   }
   if(t.id=="b_clr"){sel.clear();return render()}
-  if(t.id=="b_del"&&isAdmin()){const ids=[...sel];L=L.filter(l=>!sel.has(l.id));sel.clear();await deleteLeadCloud(ids);render();return ts(ids.length+" leads deleted")}
+  if(t.id=="b_del"&&isAdmin()){const ids=[...sel];L=L.filter(l=>!sel.has(l.id));sel.clear();render();deleteLeadCloud(ids);return ts(ids.length+" leads deleted")}
   if(t.id=="b_sn1"||t.id=="b_sn3"||t.id=="b_sn7"){const d=+t.id.slice(4),changed=[];L.forEach(l=>{if(sel.has(l.id)){l.next=addD(d);changed.push(l)}});sel.clear();await saveManyCloud(changed);render();return ts("Follow-up updated +"+d+"d")}
   if(t.closest("a")||t.closest("select")||t.closest("input"))return;
   const lr=t.closest("[data-lr]");if(lr)return out("rej",lr.dataset.lr);
@@ -1455,7 +1513,7 @@ $("#md").onclick=async e=>{
   if(t.id=="jexp"){const bl=new Blob([JSON.stringify({exported:today(),leads:L,templates:TP,tags:TAGS},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="lead-crm-sync-"+today()+".json";a.click();return shut()}
   if(t.id=="jimp")return $("#fjson").click();
   if(t.id=="jdelall"&&isAdmin()){
-    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();await deleteLeadCloud(ids);shut();return ts("Deleted all "+ids.length+" leads")}
+    if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();shut();deleteLeadCloud(ids);return ts("Deleted all "+ids.length+" leads")}
     t.dataset.c=1;t.textContent="Tap again to confirm delete ALL ("+L.length+")";return;
   }
   if(t.id=="tadd"){const n=[...document.querySelectorAll("#md [data-tn]")].map(i=>i.value),b=[...document.querySelectorAll("#md [data-ti]")].map(i=>i.value);TP=n.map((x,i)=>[x,b[i]]);TP.push(["New template","Assalamu alaikum {name}, "]);return openTplModal()}
@@ -1469,7 +1527,7 @@ $("#md").onclick=async e=>{
     await saveLeadCloud(cur);ts("Saved to cloud");return shut();
   }
   if(t.id=="del"&&isAdmin()){
-    if(t.dataset.c){const id=cur.id,nm=cur.name||cur.phone;L=L.filter(x=>x!==cur);await deleteLeadCloud([id]);shut();return ts("Deleted "+nm)}
+    if(t.dataset.c){const id=cur.id,nm=cur.name||cur.phone;L=L.filter(x=>x!==cur);shut();deleteLeadCloud([id]);return ts("Deleted "+nm)}
     t.dataset.c=1;t.textContent="Tap again to delete";return;
   }
   if(t.id=="an"){const v=$("#nt").value.trim();if(!v)return;rd();addNote(cur,v);if(!isNew)await saveLeadCloud(cur);return mh()}
