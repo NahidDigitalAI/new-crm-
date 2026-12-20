@@ -30,5 +30,5 @@ A fast, mobile-friendly **Study Abroad Lead CRM** powered by **Google Sheets + G
 2. **Host Frontend (GitHub Pages / Vercel):**
    - Upload `index.html`, `manifest.json`, `sw.js`, and `README.md` to your repository (delete old `supabase-setup.sql` if present).
 3. **Connect Separate Leads Sheet:**
-   - Sign in as Admin (`nahiddigitalai@gmail.com` / `415680`).
+   
    - Open the **🛡 Admin** tab → paste your separate Leads Google Sheet URL → click **💾 Connect Leads Sheet**.
