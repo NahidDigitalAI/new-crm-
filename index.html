@@ -205,17 +205,14 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
 <div id="auth-screen" class="auth-wrap" hidden>
   <div class="auth-card">
     <h1>🎓 Study Abroad CRM</h1>
-    <p class="mu" style="margin:0 0 12px">Sign in to access your cloud-synced leads.</p>
-    <div id="cfg-warn" class="banner" style="margin:0 0 12px" hidden>
-      <span>⚠️ Paste your <b>SUPABASE_URL</b> and <b>SUPABASE_ANON_KEY</b> at the top of <code>index.html</code> to enable cloud login.</span>
-    </div>
+    <p class="mu" style="margin:0 0 12px">Sign in to access your leads.</p>
     <div class="auth-tabs">
       <button id="at-in" class="on">Sign In</button>
       <button id="at-up">Create Account</button>
     </div>
     <form id="auth-form">
       <label id="af-name-w" style="margin-bottom:10px" hidden>Full Name (used for Assigned To &amp; Audit Log)<input id="af-name" placeholder="e.g. Nahid Hasan"></label>
-      <label style="margin-bottom:10px">Email<input id="af-email" type="email" required placeholder="you@example.com"></label>
+      <label style="margin-bottom:10px"><span id="af-email-lbl">Username or Email</span><input id="af-email" type="text" required placeholder="Username or email"></label>
       <label style="margin-bottom:14px">Password<input id="af-pass" type="password" required minlength="6" placeholder="Minimum 6 characters"></label>
       <button id="af-sub" type="submit" class="p" style="width:100%;justify-content:center;padding:9px">Sign In</button>
     </form>
@@ -223,14 +220,23 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
   </div>
 </div>
 
+<div id="signup-popup" class="ov" style="z-index:60;align-items:center" hidden>
+  <div class="auth-card" style="text-align:center;max-width:460px;padding:34px 26px;border-top:5px solid var(--ac)">
+    <div style="font-size:56px;line-height:1;margin-bottom:10px">⏳</div>
+    <h1 style="font-size:24px;line-height:1.25;margin:0 0 10px">Admin Will Approve Your Account</h1>
+    <p class="mu" style="font-size:15px;margin:0 0 20px">Your account (<b id="pop-email" style="color:var(--tx)"></b>) has been created.<br><b>Admin will approve and then you can use the CRM.</b></p>
+    <button id="pop-ok" class="p" style="padding:10px 26px;font-size:15px">OK, Got It</button>
+  </div>
+</div>
+
 <div id="pending-screen" class="auth-wrap" hidden>
-  <div class="auth-card pend">
-    <div class="ic">⏳</div>
-    <h1>You need to wait for admin approval</h1>
-    <p class="mu">Your account (<b id="pend-email"></b>) has been created. An admin must approve it before you can use the CRM. This screen updates automatically once you are approved.</p>
-    <div class="hb" style="justify-content:center">
-      <button id="pend-chk" class="p">🔄 Check Status</button>
-      <button id="pend-out" class="d">🚪 Sign Out</button>
+  <div class="auth-card" style="text-align:center;max-width:500px;padding:38px 26px;border-top:5px solid var(--warn)">
+    <div style="font-size:60px;line-height:1;margin-bottom:12px">⏳</div>
+    <h1 style="font-size:26px;line-height:1.25;margin:0 0 10px;color:var(--warn)">Admin Will Approve &amp; Then You Can Use the CRM</h1>
+    <p class="mu" style="font-size:14.5px;margin:0 0 20px">Your account (<b id="pend-email" style="color:var(--tx)"></b>) is currently <b>Pending / Blocked</b>.<br>This screen unlocks automatically once the Admin approves you.</p>
+    <div class="hb" style="justify-content:center;gap:10px">
+      <button id="pend-chk" class="p" style="padding:9px 16px">🔄 Check Status</button>
+      <button id="pend-out" class="d" style="padding:9px 16px">🚪 Sign Out</button>
     </div>
   </div>
 </div>
@@ -240,6 +246,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
     <div class="brand">
       <h1>🎓 Lead CRM</h1>
       <span id="ubadge" class="ubadge"></span>
+      <span id="sync-st" class="mu" style="font-size:11.5px;white-space:nowrap" title="Automatic 30s background sync"></span>
     </div>
     <div class="hb">
       <input id="q" type="search" placeholder="🔍 Search name, phone, city...">
@@ -273,23 +280,25 @@ details summary{cursor:pointer;font-weight:600;color:var(--mu);margin:14px 0 6px
 <div id="print-area"></div>
 <datalist id="staff-dl"></datalist>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // ============================================================
-// PASTE YOUR SUPABASE PROJECT CREDENTIALS BELOW
-// (Supabase Dashboard -> Project Settings -> API)
+// PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+// (Google Sheet -> Extensions -> Apps Script -> Deploy -> Web App)
 // ============================================================
-const SUPABASE_URL = "https://xvgodujdeorbitkpzkgu.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_K5S8DAdLccg0UjkhBzvQ8g_S8NPOXZ3";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyjpr2BjEn0J6gYAXXyEavM3V32xYQCQU0oMdSqr3ZnZP8NdwS2QjX9FxamFjKRYpJ3YQ/exec";
+const ADMIN_USER = "darknil";
+const ADMIN_PASS = "415680";
 // ============================================================
+
+const GAS_KEY = "slcrm.gas_url";
+const TOK_KEY = "slcrm.token";
+const ADMIN_LOCAL_KEY = "slcrm.admin_local";
+const getGasUrl = () => (localStorage.getItem(GAS_KEY) || DEFAULT_GAS_URL || "").trim();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
-
-const isConfigured = SUPABASE_URL.startsWith("http") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
-const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 // Colorful Stage Configuration
 const ST_CFG=[
@@ -334,6 +343,9 @@ try{const v=localStorage.getItem(OFFKEY);if(v!==null)offDay=+v}catch(e){}
 
 let ME={id:"",email:"",name:"User",role:"staff",approved:false},USERS=[];
 const isAdmin=()=>ME.role==="admin";
+const isMod=()=>ME.role==="moderator";
+const canManage=()=>ME.role==="admin"||ME.role==="moderator";
+const roleLabel=r=>r==="admin"?"Admin":r==="moderator"?"Moderator":"Staff";
 
 let L=[],tab="today",q="",fs="",fc="",fsrc="",fin="",ftag="",fasn="",ftStage="",cur=null,isNew=false,tt,sel=new Set(),bnrDismissed=false;
 let sk=[],wask=[],waFilter="followup",alertedIds=new Set();
@@ -351,7 +363,7 @@ const ph=v=>{let d=String(v??"").replace(/\D/g,"");if(d.startsWith("880"))d=d.sl
 const wa=p=>"https://wa.me/880"+String(p).replace(/^0/,"");
 const pd=v=>{if(v==null||v==="")return"";if(typeof v=="number")return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const m=String(v).match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(!m)return"";let y=+m[3];if(y<100)y+=2e3;return y+"-"+m[2].padStart(2,0)+"-"+m[1].padStart(2,0)};
 const guess=t=>{t=t.toLowerCase();if(/dead|wrong\s*num|fake|invalid/.test(t))return"Dead";if(/reject|not\s*int|cancel/.test(t))return"Reject";if(/non[\s-]*pot|low\s*budget|not\s*elig/.test(t))return"Non-Potential";if(/old\s*stor|previous/.test(t))return"Old Story";if(/potent|inter|intar|ready|hot/.test(t))return"Potential";if(/comm|counsel|slot|talk|spoke/.test(t))return"Communication";if(/switch|phone\s*off|not\s*rec|called|no\s*ans|busy|follow/.test(t))return"Follow Up";if(/open/.test(t))return"Open";return"New"};
-const mk=o=>({id:Math.random().toString(36).slice(2,10),name:"",phone:"",email:"",city:"",edu:"",inst:"",ielts:"",country:"",intake:"",budget:"",source:"",campaign:"",assignee:isAdmin()?"":ME.name,stage:"New",lostReason:"",next:today(),nextTime:"",created:today(),appt:"",tries:0,docs:[],tags:[],apps:[],fee:{status:"Unpaid",total:0,paid:0},notes:[],...o});
+const mk=o=>({id:Math.random().toString(36).slice(2,10),name:"",phone:"",email:"",city:"",edu:"",inst:"",ielts:"",country:"",intake:"",budget:"",source:"",campaign:"",assignee:canManage()?"":ME.name,stage:"New",lostReason:"",next:today(),nextTime:"",created:today(),appt:"",tries:0,docs:[],tags:[],apps:[],fee:{status:"Unpaid",total:0,paid:0},notes:[],...o});
 const addNote=(l,text)=>{l.notes.push({d:today(),by:ME.name,t:text})};
 const fmtNote=n=>`<div><span class="mu">${esc(n.d)}</span> ${n.by?`<span class="by">(${esc(n.by)})</span> `:""}${esc(n.t)}</div>`;
 const F=l=>!q||[l.name,l.phone,l.email,l.city,l.edu,l.inst,l.source,l.country,l.campaign,l.assignee,l.intake,l.budget,l.stage,(l.tags||[]).join(" ")].join(" ").toLowerCase().includes(q);
@@ -369,127 +381,244 @@ function ts(m){
 }
 
 // ============================================================
-// SUPABASE CLOUD SYNC FUNCTIONS
+// GOOGLE SHEETS CLOUD SYNC FUNCTIONS (Apps Script API)
 // ============================================================
-async function loadCloudData(){
-  if(!sb)return;
-  const {data:rows,error}=await sb.from("leads").select("id,data").order("updated_at",{ascending:false});
-  if(error){ts("Sync error: "+error.message);return}
-  L=(rows||[]).map(r=>mk({...r.data,id:r.id,stage:normStage(r.data.stage)}));
-  const {data:sets}=await sb.from("app_settings").select("key,value");
-  if(sets){
-    sets.forEach(s=>{
-      if(s.key==="templates"&&Array.isArray(s.value)&&s.value.length)TP=s.value;
-      if(s.key==="tags"&&Array.isArray(s.value)&&s.value.length)TAGS=s.value;
-      if(s.key==="offday"&&typeof s.value==="number")offDay=s.value;
-    });
+async function gsCall(action, payload = {}) {
+  const url = getGasUrl();
+  if (!url || !url.startsWith("http")) {
+    return { ok: false, error: "Please connect your Google Sheet Web App URL first." };
   }
-  if(isAdmin())await loadUsers();
-  render();
+  const token = localStorage.getItem(TOK_KEY) || "";
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, token, ...payload })
+    });
+    const data = await res.json();
+    if (data && data.authError) {
+      localStorage.removeItem(TOK_KEY);
+      ME.id = "";
+      $("#app").hidden = true;
+      $("#pending-screen").hidden = true;
+      $("#auth-screen").hidden = false;
+      $("#af-msg").textContent = data.error || "Session expired.";
+    }
+    return data;
+  } catch (err) {
+    return { ok: false, error: "Network error — check your Google Apps Script URL & deployment." };
+  }
+}
+
+let syncBusy=false, lastDataSig="";
+function setSyncSt(txt){const el=$("#sync-st");if(el)el.textContent=txt}
+function nowShort(){return new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+
+async function loadCloudData(silent=false){
+  if(syncBusy)return;
+  if(silent){
+    if(document.hidden||$("#app").hidden||!$("#md").hidden||!ME.approved||!getGasUrl()||!localStorage.getItem(TOK_KEY))return;
+    const ae=document.activeElement;
+    if(ae&&$("#m").contains(ae)&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName))return;
+  }
+  syncBusy=true;
+  if(!silent)setSyncSt("🔄 Syncing...");
+  try{
+    const res = await gsCall("load");
+    if(!res.ok){
+      if(res.pending){
+        ME.approved=false;$("#app").hidden=true;$("#pend-email").textContent=ME.email;$("#pending-screen").hidden=false;return;
+      }
+      if(!silent)ts("Sync error: "+(res.error||"Failed"));
+      setSyncSt("⚠️ Sync issue");
+      return;
+    }
+    const prevRole=ME.role;
+    if(res.user){
+      ME={id:res.user.id,email:res.user.email,name:res.user.full_name,role:res.user.role,approved:res.user.approved};
+      $("#ubadge").textContent=`👤 ${ME.name} (${roleLabel(ME.role)})`;
+      if(prevRole!==ME.role)applyRoleUI();
+    }
+    const sig=JSON.stringify({l:res.leads||[],u:isAdmin()?(res.users||[]):[],s:res.settings||{},r:ME.role});
+    setSyncSt("🟢 Live · "+nowShort());
+    if(silent&&sig===lastDataSig)return;
+    lastDataSig=sig;
+    L=(res.leads||[]).map(r=>mk({...r,stage:normStage(r.stage)}));
+    const sets=res.settings||{};
+    if(Array.isArray(sets.templates)&&sets.templates.length)TP=sets.templates;
+    if(Array.isArray(sets.tags)&&sets.tags.length)TAGS=sets.tags;
+    if(typeof sets.offday==="number")offDay=sets.offday;
+    if(isAdmin()&&Array.isArray(res.users))USERS=res.users;
+    render();
+  }finally{
+    syncBusy=false;
+  }
 }
 
 async function saveLeadCloud(l){
-  if(!sb)return;
-  if(!isAdmin()&&!l.assignee)l.assignee=ME.name;
-  const {error}=await sb.from("leads").upsert({
-    id:l.id,
-    assignee:(l.assignee||"").trim(),
-    data:l,
-    updated_by:ME.name,
-    updated_at:new Date().toISOString()
-  });
-  if(error)ts("Save failed: "+error.message);
+  if(!canManage()&&!l.assignee)l.assignee=ME.name;
+  const res=await gsCall("upsert_leads",{leads:[l]});
+  if(!res.ok)ts("Save failed: "+(res.error||""));
 }
 
 async function saveManyCloud(arr){
-  if(!sb||!arr.length)return;
-  const payload=arr.map(l=>({
-    id:l.id,
-    assignee:(!isAdmin()&&!l.assignee)?ME.name:(l.assignee||"").trim(),
-    data:l,
-    updated_by:ME.name,
-    updated_at:new Date().toISOString()
-  }));
-  const {error}=await sb.from("leads").upsert(payload);
-  if(error)ts("Bulk save failed: "+error.message);
+  if(!arr.length)return;
+  arr.forEach(l=>{if(!canManage()&&!l.assignee)l.assignee=ME.name});
+  const res=await gsCall("upsert_leads",{leads:arr});
+  if(!res.ok)ts("Bulk save failed: "+(res.error||""));
 }
 
 async function deleteLeadCloud(ids){
-  if(!sb||!ids.length)return;
-  const {error}=await sb.from("leads").delete().in("id",ids);
-  if(error)ts("Delete failed: "+error.message);
+  if(!ids.length)return;
+  const res=await gsCall("delete_leads",{ids});
+  if(!res.ok)ts("Delete failed: "+(res.error||""));
 }
 
 async function loadUsers(){
-  if(!sb||!isAdmin())return;
-  const {data,error}=await sb.from("profiles").select("*").order("created_at",{ascending:false});
-  if(!error&&data)USERS=data;
+  if(!isAdmin())return;
+  const res=await gsCall("list_users");
+  if(res.ok&&Array.isArray(res.users))USERS=res.users;
 }
 
 async function updateUserProfile(uid,patch,msg){
-  if(!sb||!isAdmin())return;
-  const {error}=await sb.from("profiles").update(patch).eq("id",uid);
-  if(error)return ts("Update failed: "+error.message);
-  await loadUsers();render();ts(msg);
+  if(!isAdmin())return;
+  const res=await gsCall("update_user",{uid,patch});
+  if(!res.ok)return ts("Update failed: "+(res.error||""));
+  if(Array.isArray(res.users))USERS=res.users;
+  render();ts(msg);
 }
 
-async function deleteUser(uid){
-  if(!sb||!isAdmin()||uid===ME.id)return;
-  let {error}=await sb.rpc("admin_delete_user",{target:uid});
-  if(error){const r=await sb.from("profiles").delete().eq("id",uid);error=r.error}
-  if(error)return ts("Delete failed: "+error.message);
-  await loadUsers();render();ts("User deleted");
+async function deleteUserAccount(uid){
+  if(!isAdmin())return;
+  const res=await gsCall("delete_user",{uid});
+  if(!res.ok)return ts("Delete failed: "+(res.error||""));
+  if(Array.isArray(res.users))USERS=res.users;
+  render();ts("User deleted permanently");
 }
 
 async function saveSettingCloud(key,value){
-  if(!sb||!isAdmin())return;
-  await sb.from("app_settings").upsert({key,value,updated_at:new Date().toISOString()});
+  if(!isAdmin())return;
+  await gsCall("save_setting",{key,value});
 }
 
 // ============================================================
 // AUTHENTICATION FLOW
 // ============================================================
 let authMode="in";
-$("#at-in").onclick=()=>{authMode="in";$("#at-in").className="on";$("#at-up").className="";$("#af-name-w").hidden=true;$("#af-sub").textContent="Sign In";$("#af-msg").textContent=""};
-$("#at-up").onclick=()=>{authMode="up";$("#at-up").className="on";$("#at-in").className="";$("#af-name-w").hidden=false;$("#af-sub").textContent="Create Account";$("#af-msg").textContent=""};
+$("#at-in").onclick=()=>{
+  authMode="in";$("#at-in").className="on";$("#at-up").className="";
+  $("#af-name-w").hidden=true;$("#af-email-lbl").textContent="Username or Email";
+  $("#af-email").type="text";$("#af-email").placeholder="Username or email";
+  $("#af-sub").textContent="Sign In";$("#af-msg").textContent="";
+};
+$("#at-up").onclick=()=>{
+  authMode="up";$("#at-up").className="on";$("#at-in").className="";
+  $("#af-name-w").hidden=false;$("#af-email-lbl").textContent="Email";
+  $("#af-email").type="email";$("#af-email").placeholder="you@example.com";
+  $("#af-sub").textContent="Create Account";$("#af-msg").textContent="";
+};
+
+$("#pop-ok").onclick=()=>{
+  $("#signup-popup").hidden=true;
+  $("#at-in").click();
+};
+
+function applyRoleUI(){
+  const adm=isAdmin();
+  $("#tp").hidden=!adm;
+  $("#sync").hidden=!adm;
+}
 
 $("#auth-form").onsubmit=async e=>{
   e.preventDefault();
-  if(!sb){$("#af-msg").textContent="Configure Supabase keys in index.html first.";return}
   const email=$("#af-email").value.trim(),password=$("#af-pass").value,full_name=$("#af-name").value.trim();
+  const isHardcodedAdmin=(authMode==="in"&&email.toLowerCase()===ADMIN_USER.toLowerCase()&&password===ADMIN_PASS);
+
+  if(!getGasUrl()){
+    if(isHardcodedAdmin){
+      localStorage.setItem(ADMIN_LOCAL_KEY,"1");
+      $("#af-msg").textContent="";$("#af-pass").value="";
+      await initSession();
+      return;
+    }
+    $("#af-msg").textContent="CRM is not connected yet. Please contact Admin.";
+    return;
+  }
+
   $("#af-msg").textContent="Please wait...";
   if(authMode==="up"){
-    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:full_name||email.split("@")[0]}}});
-    if(error)$("#af-msg").textContent=/rate limit/i.test(error.message)?"Supabase email limit reached. In Supabase go to Authentication > Sign In / Providers > Email, turn OFF 'Confirm email', press Save, then try again.":error.message;
-    else if(data&&data.session){$("#af-msg").textContent="";$("#af-pass").value="";await initSession()}
-    else $("#af-msg").textContent="Account created! Confirm your email, then Sign In. After that you will need to wait for admin approval.";
+    const res=await gsCall("signup",{email,password,full_name});
+    if(!res.ok){$("#af-msg").textContent=res.error||"Sign up failed";return}
+    $("#af-msg").textContent="";
+    $("#af-pass").value="";
+    $("#pop-email").textContent=email;
+    $("#signup-popup").hidden=false;
   }else{
-    const {error}=await sb.auth.signInWithPassword({email,password});
-    if(error)$("#af-msg").textContent=error.message;
-    else await initSession();
+    const res=await gsCall("login",{email,password});
+    if(!res.ok){
+      if(isHardcodedAdmin){
+        localStorage.setItem(ADMIN_LOCAL_KEY,"1");
+        $("#af-msg").textContent="";$("#af-pass").value="";
+        await initSession();
+        ts("Logged in as Admin (check Sheet URL in Admin tab)");
+        return;
+      }
+      $("#af-msg").textContent=res.error||"Login failed";return;
+    }
+    $("#af-msg").textContent="";
+    $("#af-pass").value="";
+    if(isHardcodedAdmin)localStorage.setItem(ADMIN_LOCAL_KEY,"1");
+    else localStorage.removeItem(ADMIN_LOCAL_KEY);
+    localStorage.setItem(TOK_KEY,res.token);
+    await initSession();
   }
 };
 
 async function initSession(){
-  if(!sb){
-    $("#auth-screen").hidden=false;$("#cfg-warn").hidden=false;$("#app").hidden=true;return;
+  const url=getGasUrl();
+  const tok=localStorage.getItem(TOK_KEY);
+  const localAdm=localStorage.getItem(ADMIN_LOCAL_KEY)==="1";
+
+  // If Admin logged in locally and URL is now present, auto-authenticate with Google Sheet
+  if(localAdm&&url&&!tok){
+    const r=await gsCall("login",{email:ADMIN_USER,password:ADMIN_PASS});
+    if(r&&r.ok&&r.token){localStorage.setItem(TOK_KEY,r.token)}
   }
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session){
+
+  const curTok=localStorage.getItem(TOK_KEY);
+  if(!url||!curTok){
+    if(localAdm){
+      ME={id:"local_admin",email:ADMIN_USER,name:"Admin",role:"admin",approved:true};
+      $("#auth-screen").hidden=true;$("#pending-screen").hidden=true;
+      $("#ubadge").textContent=`👤 ${ME.name} (Admin)`;
+      applyRoleUI();
+      $("#app").hidden=false;
+      if(!url)tab="admin";
+      render();
+      return;
+    }
     $("#auth-screen").hidden=false;$("#app").hidden=true;return;
   }
-  const {data:prof,error:pe}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
-  if(!pe&&!prof){
-    await sb.auth.signOut();ME.id="";L=[];USERS=[];
-    $("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
-    $("#af-msg").textContent="This account was removed by the admin.";return;
+
+  const res=await gsCall("me");
+  if(!res.ok||!res.user){
+    if(localAdm){
+      ME={id:"local_admin",email:ADMIN_USER,name:"Admin",role:"admin",approved:true};
+      $("#auth-screen").hidden=true;$("#pending-screen").hidden=true;
+      $("#ubadge").textContent=`👤 ${ME.name} (Admin)`;
+      applyRoleUI();
+      $("#app").hidden=false;
+      render();
+      return;
+    }
+    $("#auth-screen").hidden=false;$("#app").hidden=true;return;
   }
   ME={
-    id:session.user.id,
-    email:session.user.email,
-    name:(prof&&prof.full_name)||session.user.user_metadata?.full_name||session.user.email.split("@")[0],
-    role:(prof&&prof.role)||"staff",
-    approved:Boolean(prof&&(prof.approved||prof.role==="admin"))
+    id:res.user.id,
+    email:res.user.email,
+    name:res.user.full_name,
+    role:res.user.role,
+    approved:Boolean(res.user.approved||res.user.role==="admin")
   };
   $("#auth-screen").hidden=true;
   if(!ME.approved){
@@ -499,27 +628,41 @@ async function initSession(){
     return;
   }
   $("#pending-screen").hidden=true;
-  $("#ubadge").textContent=`👤 ${ME.name} (${isAdmin()?"Admin":"Staff"})`;
+  $("#ubadge").textContent=`👤 ${ME.name} (${roleLabel(ME.role)})`;
+  applyRoleUI();
   $("#app").hidden=false;
   await loadCloudData();
 }
 
 async function doLogout(){
   $("#menu").hidden=true;
-  if(sb)await sb.auth.signOut();
-  ME.id="";L=[];USERS=[];$("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
+  localStorage.removeItem(TOK_KEY);
+  localStorage.removeItem(ADMIN_LOCAL_KEY);
+  ME.id="";L=[];USERS=[];lastDataSig="";setSyncSt("");$("#app").hidden=true;$("#pending-screen").hidden=true;$("#auth-screen").hidden=false;
 }
-// Auto-check access every 20s: approves open instantly, blocked/deleted users are locked out
+// Pending users: auto-check approval every 20s so they unlock immediately
 setInterval(async()=>{
-  if(!sb||!ME.id)return;
-  const {data:p,error}=await sb.from("profiles").select("approved,role").eq("id",ME.id).maybeSingle();
-  if(error)return;
-  if(!p||Boolean(p.approved||p.role==="admin")!==ME.approved)await initSession();
+  if(document.hidden||ME.approved||!getGasUrl()||!ME.id||!localStorage.getItem(TOK_KEY))return;
+  const res=await gsCall("me");
+  if(!res.ok||!res.user)return;
+  if(Boolean(res.user.approved||res.user.role==="admin"))await initSession();
 },20000);
+
+// Approved users: automatic background sync every 30s (leads, users, roles, block/delete status)
+setInterval(()=>{loadCloudData(true)},30000);
+
+// Instant background sync when returning to this tab (e.g. after WhatsApp/Phone call)
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&ME.approved&&!$("#app").hidden)loadCloudData(true);
+});
+
 $("#logout").onclick=doLogout;
 $("#pend-out").onclick=doLogout;
 $("#pend-chk").onclick=async()=>{ts("Checking approval...");await initSession()};
-$("#refbtn").onclick=async()=>{ts("Refreshing...");await loadCloudData();ts("Synced with cloud")};
+$("#refbtn").onclick=async()=>{
+  if(!getGasUrl())return ts(isAdmin()?"Set Google Sheet URL in Admin tab first":"Not connected");
+  ts("Syncing Google Sheet...");await loadCloudData();ts("Synced with Google Sheet");
+};
 
 // Tools Dropdown
 $("#menubtn").onclick=e=>{e.stopPropagation();$("#menu").hidden=!$("#menu").hidden};
@@ -722,7 +865,7 @@ function openPasteModal(){
     <div class="g" style="margin:8px 0">
       <label>Default Source<input id="psrc" value="Facebook"></label>
       <label>Default Target Country<input id="pctry" placeholder="e.g. Fiji, UK"></label>
-      <label>Assign To<input id="pasn" list="staff-dl" value="${esc(isAdmin()?"":ME.name)}" ${isAdmin()?"":"readonly"} placeholder="Staff / Counselor"></label>
+      <label>Assign To<input id="pasn" list="staff-dl" value="${esc(canManage()?"":ME.name)}" ${canManage()?"":"readonly"} placeholder="Staff / Counselor"></label>
     </div>
     <div id="ppv" class="pv"></div>
     <div class="ft"><span id="pcnt" class="mu">Paste text above to preview</span><div class="hb"><button id="pclr">Clear</button><button id="padd" class="p" disabled>Import to Cloud</button></div></div>
@@ -732,7 +875,7 @@ function openPasteModal(){
   const upd=()=>{
     parsed=parsePastedText(ta.value);
     const defSrc=$("#psrc").value.trim(),defCtry=$("#pctry").value.trim(),defAsn=$("#pasn").value.trim();
-    parsed.forEach(p=>{if(!p.source&&defSrc)p.source=defSrc;if(!p.country&&defCtry)p.country=defCtry;p.assignee=isAdmin()?defAsn:ME.name});
+    parsed.forEach(p=>{if(!p.source&&defSrc)p.source=defSrc;if(!p.country&&defCtry)p.country=defCtry;p.assignee=canManage()?defAsn:ME.name});
     if(!parsed.length){pv.innerHTML="";cntEl.textContent=ta.value.trim()?"No valid name or phone detected":"Paste text above to preview";btn.disabled=true;return}
     btn.disabled=false;cntEl.textContent=parsed.length+" lead"+(parsed.length>1?"s":"")+" ready";
     pv.innerHTML=parsed.map(p=>{const dup=p.phone&&L.find(x=>x.phone===p.phone);return`<div class="pvc"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name||"(No name)")}</b><span class="${dup?"rd":"mu"}">${dup?"⚠️ Existing (will merge)":"✨ New lead"}</span></div><div class="mu">${[p.phone,p.city,p.edu,p.inst,p.ielts&&"English: "+p.ielts,p.email,p.source].filter(Boolean).map(esc).join(" · ")}</div></div>`}).join("");
@@ -775,7 +918,7 @@ async function imp(wb){
         ielts:String(g.ielts||g.ilets||g["english test"]||g["have you completed any english language test?"]||"").trim(),
         country:String(g["target country"]||g.country||"").trim(),intake:String(g.intake||"").trim(),budget:String(g.budget||"").trim(),
         source:src,campaign:String(g.campaign||g.campaign_name||g.ad_name||"").trim(),
-        assignee:isAdmin()?String(g["assigned to"]||g.assignee||g.counselor||g.staff||"").trim():ME.name,
+        assignee:canManage()?String(g["assigned to"]||g.assignee||g.counselor||g.staff||"").trim():ME.name,
         stage:st,lostReason:String(g["reject/dead reason"]||g["lost reason"]||"").trim(),
         next:nx,nextTime:String(g["callback time"]||"").trim(),created:cr,appt:String(g["counseling time"]||"").trim(),tries:+g.tries||0,
         docs:String(g.documents||"").split(",").map(s=>s.trim()).filter(d=>DOCS.includes(d)),
@@ -839,7 +982,7 @@ function vToday(){
   const doneList=L.filter(l=>workedToday(l)&&F(l)&&matchAsn(l)&&matchS(l));
   const remDue=ov.length+td.length,totalToday=doneList.length+remDue,pct=totalToday?Math.round(doneList.length/totalToday*100):0;
 
-  const progHtml=`<div class="prog"><div class="prog-top"><span>✅ Daily Progress: <b>${doneList.length} / ${totalToday}</b> done today (${pct}%) ${offDay>=0?`<span class="mu">· Off-day: ${DAYS[offDay]}</span>`:""}</span><div class="hb">${isAdmin()?`<select id="fasn" style="width:auto;padding:4px 9px;font-size:12px"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}<button id="copyrep" class="sm p">📊 Copy Daily Report</button></div></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div></div>`;
+  const progHtml=`<div class="prog"><div class="prog-top"><span>✅ Daily Progress: <b>${doneList.length} / ${totalToday}</b> done today (${pct}%) ${offDay>=0?`<span class="mu">· Off-day: ${DAYS[offDay]}</span>`:""}</span><div class="hb">${canManage()?`<select id="fasn" style="width:auto;padding:4px 9px;font-size:12px"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}<button id="copyrep" class="sm p">📊 Copy Daily Report</button></div></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div></div>`;
   const ovTools=ov.length?`<div class="hb"><button id="ovtoday" class="sm">Move all to Today</button><button id="ovspread" class="sm">Spread 10/day</button></div>`:"";
   const sec=(h,a,k,extra="")=>a.length?`<h2 class="${k}"><span>${h} (${a.length})</span>${extra}</h2>${a.map(row).join("")}`:"";
   const doneSec=doneList.length?`<details><summary>✅ Done Today (${doneList.length})</summary>${doneList.map(row).join("")}</details>`:"";
@@ -919,13 +1062,13 @@ function vPipe(){
 function vAll(){
   const a=getFilteredLeads(),cs=uniq(l=>l.country),srcs=uniq(l=>l.source),ins=uniq(l=>l.intake),staff=uniq(l=>l.assignee);
   const usedTags=[...new Set([...TAGS.map(t=>t[0]),...L.flatMap(l=>l.tags||[])])].sort(),allChecked=a.length&&a.every(l=>sel.has(l.id));
-  const bulkBar=sel.size?`<div class="bulk"><b>${sel.size} selected</b><select id="b_st" style="width:auto"><option value="">Change status...</option>${ST.map(s=>`<option>${s}</option>`).join("")}</select>${isAdmin()?`<input id="b_asn_in" list="staff-dl" placeholder="Assign to..." style="width:130px;padding:4px 8px;font-size:12px"><button id="b_asn" class="sm p">Assign</button>`:""}<button id="b_sn1" class="sm">+1d</button><button id="b_sn3" class="sm">+3d</button><button id="b_sn7" class="sm">+7d</button>${isAdmin()?`<button id="b_del" class="sm d">Delete</button>`:""}<button id="b_clr" class="sm">Clear</button></div>`:"";
+  const bulkBar=sel.size?`<div class="bulk"><b>${sel.size} selected</b><select id="b_st" style="width:auto"><option value="">Change status...</option>${ST.map(s=>`<option>${s}</option>`).join("")}</select>${canManage()?`<input id="b_asn_in" list="staff-dl" placeholder="Assign to..." style="width:130px;padding:4px 8px;font-size:12px"><button id="b_asn" class="sm p">Assign</button>`:""}<button id="b_sn1" class="sm">+1d</button><button id="b_sn3" class="sm">+3d</button><button id="b_sn7" class="sm">+7d</button>${isAdmin()?`<button id="b_del" class="sm d">Delete</button>`:""}<button id="b_clr" class="sm">Clear</button></div>`:"";
   return stageChips(fs,"data-ast")+`<div class="tb">
     <select id="fc"><option value="">All countries</option>${cs.map(s=>`<option${s==fc?" selected":""}>${esc(s)}</option>`).join("")}</select>
     <select id="fsrc"><option value="">All sources</option>${srcs.map(s=>`<option${s==fsrc?" selected":""}>${esc(s)}</option>`).join("")}</select>
     <select id="fin"><option value="">All intakes</option>${ins.map(s=>`<option${s==fin?" selected":""}>${esc(s)}</option>`).join("")}</select>
     <select id="ftag"><option value="">All tags</option>${usedTags.map(s=>`<option${s==ftag?" selected":""}>${esc(s)}</option>`).join("")}</select>
-    ${isAdmin()?`<select id="fasn"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}
+    ${canManage()?`<select id="fasn"><option value="">👤 All staff</option><option value="__none__"${fasn==="__none__"?" selected":""}>Unassigned</option>${staff.map(s=>`<option${s==fasn?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}
     ${(fs||fc||fsrc||fin||ftag||fasn)?`<button id="fclr" class="sm">Reset</button>`:""}
     <span class="mu">${a.length} shown</span>
     <div class="hb" style="margin-left:auto">
@@ -963,7 +1106,7 @@ function vKpi(){
       ${bars("New Leads per Week",wk)}
       ${bars("By Source",cnt(L,l=>l.source))}
       ${bars("By Target Country",cnt(L,l=>l.country))}
-      ${isAdmin()?bars("By Assigned Staff",cnt(L,l=>l.assignee||"Unassigned")):""}
+      ${canManage()?bars("By Assigned Staff",cnt(L,l=>l.assignee||"Unassigned")):""}
       ${bars("Reject / Dead Reasons",cnt(rejLeads,l=>l.lostReason||"Not specified"))}
     </div>`;
 }
@@ -979,22 +1122,35 @@ function vFix(){
 function vAdmin(){
   if(!isAdmin())return`<div class="w"><h2>Access Denied</h2></div>`;
   const pend=USERS.filter(u=>!u.approved),act=USERS.filter(u=>u.approved);
+  const roleHue=r=>r==="admin"?265:r==="moderator"?192:215;
   const urow=u=>`<div class="row" style="--h:${u.approved?152:28};--s:78%;cursor:default">
     <div class="rm">
-      <b>${esc(u.full_name)}</b> <span class="b" style="--h:${u.role==="admin"?265:215};--s:78%">${u.role==="admin"?"Admin":"Staff"}</span>
+      <b>${esc(u.full_name)}</b> <span class="b" style="--h:${roleHue(u.role)};--s:78%">${roleLabel(u.role)}</span>
       <span class="b" style="--h:${u.approved?152:0};--s:78%">${u.approved?"Approved":"Pending / Blocked"}</span>
       <div class="mu">${esc(u.email)} · Joined ${(u.created_at||"").slice(0,10)}</div>
     </div>
     <div class="act">
-      ${u.id===ME.id?`<span class="mu">You</span>`:`
-        ${!u.approved?`<button class="sm p" data-uapp="${u.id}">✅ Approve</button>`:`<button class="sm d" data-ublk="${u.id}">🚫 Block</button>`}
-        <button class="sm" data-urole="${u.id}" data-rto="${u.role==="admin"?"staff":"admin"}">Make ${u.role==="admin"?"Staff":"Admin"}</button>
+      ${u.id===ME.id?`<span class="mu">You (Main Admin)</span>`:`
+        ${!u.approved?`<button class="sm p" data-uapp="${u.id}">✅ Approve</button>`:`<button class="sm" style="color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--bd))" data-ublk="${u.id}">🚫 Block</button>`}
+        <select class="urole-sel" data-uid="${u.id}" style="width:auto;padding:4px 8px;font-size:12px">
+          <option value="staff"${u.role==="staff"?" selected":""}>Staff</option>
+          <option value="moderator"${u.role==="moderator"?" selected":""}>Moderator</option>
+          <option value="admin"${u.role==="admin"?" selected":""}>Admin</option>
+        </select>
         <button class="sm d" data-udel="${u.id}">🗑 Delete</button>
       `}
     </div>
   </div>`;
-  return`<div class="tb" style="justify-content:space-between">
-    <span class="mu">Approve new accounts so they can access the CRM. Block sends a user back to the waiting list. Delete removes the account for good.</span>
+  return`<div class="secbox" style="margin-top:4px;border-left:4px solid var(--ac)">
+    <h3><span>🔗 Google Sheet Web App URL (Admin Only)</span><span class="mu">${getGasUrl()?"✅ Connected":"⚠️ Not connected"}</span></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="adm-gas" value="${esc(getGasUrl())}" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 280px">
+      <button id="adm-gas-sv" class="p">💾 Save &amp; Sync</button>
+    </div>
+    <p class="mu" style="margin:6px 0 0;font-size:12px">Only visible to Admin. Paste your Google Apps Script Web App URL here to sync leads &amp; users.</p>
+  </div>
+  <div class="tb" style="justify-content:space-between">
+    <span class="mu"><b>Roles:</b> Admin (full control) · Moderator (all leads + assign) · Staff (assigned leads only)</span>
     <button id="uref" class="sm">🔄 Refresh Users</button>
   </div>
   <h2 class="wn">⏳ Pending Approval (${pend.length})</h2>
@@ -1040,7 +1196,7 @@ function mh(){
 
     <div class="secbox">
       <h3><span>👤 Student Details</span></h3>
-      <div class="g" style="margin:0">${FD_BASIC.map(([k,n])=>`<label>${n}<input data-k="${k}"${k=="assignee"?` list="staff-dl" ${isAdmin()?"":"readonly"} placeholder="Staff / Counselor"`:""} value="${esc(l[k])}"></label>`).join("")}</div>
+      <div class="g" style="margin:0">${FD_BASIC.map(([k,n])=>`<label>${n}<input data-k="${k}"${k=="assignee"?` list="staff-dl" ${canManage()?"":"readonly"} placeholder="Staff / Counselor"`:""} value="${esc(l[k])}"></label>`).join("")}</div>
     </div>
 
     <div class="secbox">
@@ -1121,16 +1277,25 @@ function open(id){isNew=!id;cur=id?gl(id):mk({});mh();$("#md").hidden=false}
 const shut=()=>{$("#md").hidden=true;cur=null;render()};
 
 function openTplModal(){
+  if(!isAdmin())return ts("Admin only");
   cur=null;$("#menu").hidden=true;
   $("#md").innerHTML=`<div class="mo"><div class="mt"><h2>💬 WhatsApp Templates</h2><button id="x">✕</button></div><p class="mu" style="margin:0 0 8px">Variables: <b>{name}</b>, <b>{time}</b>, <b>{country}</b>, <b>{intake}</b>, <b>{missing_docs}</b></p><div style="max-height:55vh;overflow:auto">${TP.map(([n,t],i)=>`<div class="trow"><div style="display:flex;gap:6px;margin-bottom:6px"><input data-tn="${i}" value="${esc(n)}" ${isAdmin()?"":"readonly"}><button class="d sm" data-tdel="${i}" ${isAdmin()?"":"hidden"}>✕</button></div><textarea rows="2" data-ti="${i}" ${isAdmin()?"":"readonly"}>${esc(t)}</textarea></div>`).join("")}</div><div class="ft">${isAdmin()?'<button id="tadd">+ Add Template</button><button id="tsv" class="p">Save Templates</button>':'<span class="mu">Only Admin can edit shared templates</span><button id="x2">Close</button>'}</div></div>`;
   $("#md").hidden=false;if($("#x2"))$("#x2").onclick=shut;
 }
 
 function openSyncModal(){
+  if(!isAdmin())return ts("Admin only");
   cur=null;$("#menu").hidden=true;
   $("#md").innerHTML=`<div class="mo">
-    <div class="mt"><h2>⇄ Sync &amp; Settings</h2><button id="x">✕</button></div>
-    <div class="secbox"><h3><span>👤 Account</span></h3><p class="mu" style="margin:0">Signed in as <b>${esc(ME.name)}</b> (${esc(ME.email)}) · Role: <b>${isAdmin()?"Admin":"Staff"}</b></p></div>
+    <div class="mt"><h2>⇄ Sync &amp; Settings (Admin Only)</h2><button id="x">✕</button></div>
+    <div class="secbox"><h3><span>👤 Account</span></h3><p class="mu" style="margin:0">Signed in as <b>${esc(ME.name)}</b> (${esc(ME.email)}) · Role: <b>${roleLabel(ME.role)}</b></p></div>
+    <div class="secbox">
+      <h3><span>🔗 Google Sheet Web App URL</span></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="md-gas" value="${esc(getGasUrl())}" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 240px">
+        <button id="md-gas-sv" class="p sm">💾 Save &amp; Sync</button>
+      </div>
+    </div>
     <div class="secbox"><h3><span>📅 Weekly Off-Day (Auto-Skip)</span></h3><select id="offsel" style="width:auto"><option value="-1"${offDay===-1?" selected":""}>None</option>${DAYS.map((d,i)=>`<option value="${i}"${offDay===i?" selected":""}>${d}</option>`).join("")}</select></div>
     <div class="secbox"><h3><span>JSON Export / Import</span></h3><div class="qa" style="margin-bottom:0"><button id="jexp" class="p">⬇ Export JSON</button><button id="jimp">⬆ Restore / Merge JSON</button></div></div>
     ${isAdmin()&&L.length?`<div class="secbox" style="border-color:color-mix(in srgb,var(--rd) 40%,transparent)"><h3 style="color:var(--rd)">Danger Zone (Admin Only)</h3><button id="jdelall" class="d">🗑 Delete All Leads (${L.length})</button></div>`:""}
@@ -1156,7 +1321,7 @@ $("#fjson").onchange=async e=>{
     const data=JSON.parse(await f.text()),inc=Array.isArray(data)?data:(data.leads||[]);if(!Array.isArray(inc))throw 0;
     let added=0,updated=0,toSave=[];
     inc.forEach(nl=>{
-      nl.stage=normStage(nl.stage);if(!isAdmin())nl.assignee=ME.name;
+      nl.stage=normStage(nl.stage);if(!canManage())nl.assignee=ME.name;
       const ex=(nl.phone&&L.find(x=>x.phone===nl.phone))||L.find(x=>x.id===nl.id);
       if(ex){Object.assign(ex,nl);toSave.push(ex);updated++}else{const m=mk(nl);L.push(m);toSave.push(m);added++}
     });
@@ -1169,8 +1334,14 @@ $("#m").onclick=async e=>{
   if(t.id=="uref"){await loadUsers();render();return ts("User list refreshed")}
   if(t.dataset.uapp)return updateUserProfile(t.dataset.uapp,{approved:true},"User approved!");
   if(t.dataset.ublk)return updateUserProfile(t.dataset.ublk,{approved:false},"User blocked");
+  if(t.id=="adm-gas-sv"&&isAdmin()){
+    const v=($("#adm-gas")?$("#adm-gas").value:"").trim();
+    if(!v.startsWith("http"))return ts("Enter a valid Google Apps Script URL");
+    localStorage.setItem(GAS_KEY,v);localStorage.removeItem(TOK_KEY);
+    ts("Connecting to Google Sheet...");await initSession();return;
+  }
   if(t.dataset.udel){
-    if(t.dataset.c)return deleteUser(t.dataset.udel);
+    if(t.dataset.c)return deleteUserAccount(t.dataset.udel);
     t.dataset.c=1;t.textContent="Tap again to confirm";return;
   }
   if(t.dataset.urole)return updateUserProfile(t.dataset.urole,{role:t.dataset.rto},"Role updated to "+t.dataset.rto);
@@ -1201,7 +1372,7 @@ $("#m").onclick=async e=>{
     if(t.dataset.c){const ids=L.map(x=>x.id);L=[];sel.clear();await deleteLeadCloud(ids);render();return ts("Deleted all "+ids.length+" leads")}
     t.dataset.c=1;t.textContent="Tap again to delete ALL ("+L.length+")";return;
   }
-  if(t.id=="b_asn"&&isAdmin()){
+  if(t.id=="b_asn"&&canManage()){
     const v=($("#b_asn_in")?$("#b_asn_in").value:"").trim(),changed=[];
     L.forEach(l=>{if(sel.has(l.id)){l.assignee=v;addNote(l,"Assigned to: "+(v||"Unassigned"));changed.push(l)}});
     sel.clear();await saveManyCloud(changed);render();return ts("Assigned selected leads");
@@ -1220,6 +1391,9 @@ $("#m").onclick=async e=>{
 };
 
 $("#m").onchange=async e=>{
+  if(e.target.classList.contains("urole-sel")){
+    return updateUserProfile(e.target.dataset.uid,{role:e.target.value},"Role updated to "+roleLabel(e.target.value));
+  }
   const id=e.target.id;
   if(id=="watpl"){const box=$("#m [data-waq]");if(!box)return;const l=gl(box.dataset.waq),tpl=TP[+e.target.value]||TP[0];$("#waprev").textContent=fill(tpl[1],l)}
   else if(id=="fc"){fc=e.target.value;render()}
@@ -1251,6 +1425,12 @@ $("#md").onclick=async e=>{
     if(!isNew)await saveLeadCloud(cur);return mh();
   }
   if(t.dataset.tg!==undefined){rd();const tg=t.dataset.tg;if(!cur.tags)cur.tags=[];cur.tags=cur.tags.includes(tg)?cur.tags.filter(x=>x!==tg):[...cur.tags,tg];if(!isNew)await saveLeadCloud(cur);return mh()}
+  if(t.id=="md-gas-sv"&&isAdmin()){
+    const v=($("#md-gas")?$("#md-gas").value:"").trim();
+    if(!v.startsWith("http"))return ts("Enter a valid Google Apps Script URL");
+    localStorage.setItem(GAS_KEY,v);localStorage.removeItem(TOK_KEY);
+    shut();ts("Connecting to Google Sheet...");await initSession();return;
+  }
   if(t.id=="jexp"){const bl=new Blob([JSON.stringify({exported:today(),leads:L,templates:TP,tags:TAGS},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="lead-crm-sync-"+today()+".json";a.click();return shut()}
   if(t.id=="jimp")return $("#fjson").click();
   if(t.id=="jdelall"&&isAdmin()){
